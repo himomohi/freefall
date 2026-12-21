@@ -14,11 +14,15 @@
 
 <p align="center"><b>The #1 open-source alternative to OpenAI Skydive. Talk, it clicks.</b></p>
 
+<p align="center"><a href="README.ko.md">한국어 README</a></p>
+
 <p align="center">
   <img src="assets/freefall-hook-talk-small.gif" alt="Freefall in motion: you say what you want, and the Freefall companion flies to the right spot on screen and does it." width="420">
 </p>
 
 Freefall is a voice and screen agent for macOS that works with any model: OpenAI, Anthropic, Google Gemini, OpenRouter or a model running on your own machine. It streams your screen and your voice, starts acting while you are still talking, and hands quick judgments to a fast decision model so the big model only plans.
+
+> **Korean support.** Freefall includes a full Korean macOS app UI, automatic Korean (`ko-KR`) voice replies, language-matching prompts, Korean CLI/`doctor` guidance, and Korean instant commands (with 100% English compatibility). See [README.ko.md](README.ko.md) for the full Korean guide and instant command table.
 
 ## Try it in 60 seconds
 
@@ -70,16 +74,16 @@ flowchart LR
 
 - **Native macOS app.** A menu-bar app with push to talk (hold ⌃Space), an on-screen companion that shows where it is about to act, and four input modes: Dry-run, Background (works inside another app while your pointer stays put), Drive, and Guide (explains, points and draws, never acts). See [The macOS app](#the-macos-app).
 - **Spoken replies.** Every reply is spoken as it arrives, on your Mac with no key and no network. An OpenAI voice is optional. ⌃Space or Esc stops it at once.
-- **Any model.** One `vendor:model` string picks the planner: OpenAI, Anthropic, Gemini, OpenRouter, Ollama, LM Studio, vLLM or any OpenAI-compatible server. Or your ChatGPT plan, with no API key, through the Codex CLI you already signed in with. No vendor SDKs; every adapter is a thin HTTP client.
+- **Any model.** One `vendor:model` string picks the planner: OpenAI, Anthropic, Gemini, OpenRouter, Ollama, LM Studio, vLLM or any OpenAI-compatible server. Or your ChatGPT plan (via Codex CLI) or [Pi](https://pi.dev) (`pi:`), with no separate API key. No vendor SDKs; every adapter is a thin HTTP client.
 - **Continuous screen.** ScreenCaptureKit capture that only sends changed frames, downscaled and timestamped. Retina and multi-display aware. Hide any app from capture with `--exclude-app <bundle id>`.
 - **Voice in.** Live microphone or a WAV file. Partial transcripts are checked while you speak, and the agent starts as soon as the request is complete.
-- **Instant commands, no model.** "Scroll down", "next tab", "zoom in", "press cmd+t", "click", "type hello", "open Safari", and "again" or "a little more" after a scroll run in about a millisecond with no model call and no key, through the same safety gate and mode as everything else. Anything else goes to the model. See [Command grammar](#command-grammar).
+- **Instant commands, no model.** "Scroll down", "next tab", "zoom in", "press cmd+t", "click", "type hello", "open Safari", and "again" or "a little more" after a scroll—plus Korean equivalents (see [README.ko.md](README.ko.md))—run in about a millisecond with no model call and no key, through the same safety gate and mode as everything else. Anything else goes to the model. See [Command grammar](#command-grammar).
 - **Commands run as they stream.** The planner writes one command per line (`click`, `type`, `press`, `drag`, `scroll`, ...) and each line runs the moment it is complete.
 - **Fast decision model.** Bounded questions (is this speech for me, is the step done, is this action risky, is the plan stale) go to a typed decision backend: OpenAI Decisions, structured output from any provider, TypeSafe, or an offline heuristic.
 - **Realtime and computer-use models.** OpenAI Realtime, Gemini Live and Gemini Computer Use are supported providers.
 - **Live mode (preview).** An always-on voice and screen session: one realtime model hears you, watches the screen and acts through tools while you talk. See [Live mode](#live-mode-preview).
 - **Six clocks.** Every action logs observation, transport, inference, dispatch, app response and feedback time to local JSONL. `freefall replay` prints the table; `freefall bench` measures capture and provider latency.
-- **MCP server.** `freefall mcp` lets other agents (Claude Code, Codex, Cursor) watch the screen, start tasks and send commands through the same safety gate. See [Use it from other agents](#use-it-from-other-agents-mcp).
+- **MCP server.** `freefall mcp` lets other agents (Claude Code, Codex, Cursor, Pi) watch the screen, start tasks and send commands through the same safety gate. See [Use it from other agents](#use-it-from-other-agents-mcp).
 - **Brain server.** `freefall serve` runs the planner, decision model, safety gate and task list behind a local WebSocket. The macOS app streams frames and audio to it.
 - **Out of your way.** The app acts in Background mode by default and asks only before sending, deleting, paying or entering a password. Esc twice stops everything. The command line stays dry-run unless you pass `--live`. See [Safety](#safety).
 
@@ -236,6 +240,14 @@ Cursor (`.cursor/mcp.json`):
 { "mcpServers": { "freefall": { "command": "freefall", "args": ["mcp"] } } }
 ```
 
+Pi (`~/.pi/agent/mcp.json` or `.pi/mcp.json`):
+
+```json
+{ "mcpServers": { "freefall": { "command": "freefall", "args": ["mcp"] } } }
+```
+
+Ready-to-use Pi integration files are included at [`examples/pi/mcp.json`](examples/pi/mcp.json) and [`examples/pi/SKILL.md`](examples/pi/SKILL.md).
+
 Tools:
 
 | Tool | What it does |
@@ -264,8 +276,11 @@ Run `freefall serve` with the app connected and the MCP server drives the app th
 | `openrouter:<model id>` | any model on OpenRouter, e.g. `openrouter:anthropic/claude-haiku-5.5` |
 | `ollama:<model>`, `lmstudio:<model>`, `vllm:<model>`, `openai-compatible:<model>` | local or self-hosted servers |
 | `chatgpt:` or `chatgpt:<model>` | your ChatGPT plan, no API key: runs the Codex CLI you installed and signed in with (`codex login`), locked down (no shell, apps, web search or MCP servers, read-only, ephemeral) to one tool that returns command lines. In the app: Settings > Models > Use my ChatGPT plan |
+| `pi:`, `pi:<model>`, or `pi:<provider>/<model>` | [Pi](https://pi.dev) (`@earendil-works/pi-coding-agent`), e.g. `pi:anthropic/claude-sonnet-4-5` or `pi:openrouter/anthropic/claude-sonnet-4`. Install Pi yourself (`npm install -g @earendil-works/pi-coding-agent`), sign in via `/login` or configure a model in Pi. Runs in locked-down RPC mode (`pi --mode rpc --no-session --no-tools` plus supported `--no-extensions`, `--no-mcp`, `--no-skills`, `--no-prompt-templates`, `--no-themes`, `--no-context-files`, `--no-approve`), never installs Pi, never reads `~/.pi/agent/auth.json`, strips `FREEFALL_*` and `FREEFALL_APP_KEYS` from the child env, and fails closed if `--no-tools` is unsupported or if Pi tries to run a tool. In the app: Settings > Models > Use Pi CLI |
 
 Decision models (`--decider`): `openai:gpt-6-luna` (OpenAI Decisions API), `structured:<provider string>` (JSON answers from any provider above), `jev` (TypeSafe), `jev:openrouter:typesafe/jev-1.14` (Jev through OpenRouter's Decisions API, same OpenRouter key as the planner), `local` (offline heuristics, used when no key is set).
+
+Pi CLI options: set `pi_bin` / `FREEFALL_PI_BIN` to an explicit absolute path (ignored from `./freefall.toml` as untrusted) and `pi_thinking` / `FREEFALL_PI_THINKING` (default `"low"`). Quick CLI check: `freefall run --provider pi:`, `freefall serve --provider pi:anthropic/claude-sonnet-4-5`, and `freefall doctor`. See [README.ko.md](README.ko.md#pi-코딩-에이전트-연동) for the full bidirectional Korean guide.
 
 Keys are read from environment variables (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, ...) at call time and never written to disk. Use another variable name with `--key-env anthropic=MY_CLAUDE_KEY`. See `.env.example`.
 

@@ -45,7 +45,8 @@ Tools:
 - say(text): show a short message on screen (for things the user must read).
 - task(op, text): op "delegate" hands long or multi-app jobs to the planner (it works while you keep talking; you get a note when it ends), "add" notes a task for later, "status" lists tasks, "stop" stops the delegated job.
 
-If a tool fails, fix it or tell the user in a few words. If the user corrects you, follow the correction. Spelled letters ("J E V") mean that exact word."""
+If a tool fails, fix it or tell the user in a few words. If the user corrects you, follow the correction. Spelled letters ("J E V") mean that exact word.
+Match the user's language in spoken replies, say(text), and point/UI labels (respond in natural Korean / 한국어 when the user speaks or writes in Korean)."""
 
 TOOLS = [
     ToolSpec(

@@ -115,11 +115,14 @@ public enum BuddyState: String, CaseIterable, Sendable {
 
     public init(label: String) {
         switch label {
-        case "Listening": self = .listening
-        case "Thinking": self = .thinking
-        case "Working": self = .working
-        case "Paused": self = .paused
-        case "Waiting for you": self = .waiting
+        case "Listening", "듣는 중": self = .listening
+        case "Thinking", "생각 중": self = .thinking
+        case "Working", "작업 중": self = .working
+        case "Paused", "일시 정지": self = .paused
+        case "Waiting for you", "대기 중": self = .waiting
+        case "Error", "오류": self = .error
+        case "Done", "완료": self = .done
+        case "Idle", "대기": self = .idle
         default: self = .idle
         }
     }
@@ -127,13 +130,13 @@ public enum BuddyState: String, CaseIterable, Sendable {
     public var word: String {
         switch self {
         case .idle: return ""
-        case .listening: return "Listening"
-        case .thinking: return "Thinking"
-        case .working: return "Working"
-        case .waiting: return "Waiting for you"
-        case .paused: return "Paused"
-        case .error: return "Error"
-        case .done: return "Done"
+        case .listening: return "듣는 중"
+        case .thinking: return "생각 중"
+        case .working: return "작업 중"
+        case .waiting: return "대기 중"
+        case .paused: return "일시 정지"
+        case .error: return "오류"
+        case .done: return "완료"
         }
     }
 

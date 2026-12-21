@@ -11,6 +11,7 @@ public enum Disclosure {
         case "openrouter": return "OpenRouter"
         case "openai", "openai-realtime", "realtime": return "OpenAI"
         case "chatgpt", "codex": return "OpenAI"  // ChatGPT plan: screenshots go to OpenAI through the Codex CLI
+        case "pi": return "Pi"
         case "anthropic": return "Anthropic"
         case "gemini", "gemini-live", "gemini-computer-use": return "Google"
         case "dashscope", "qwen", "qwen-omni": return "Alibaba Cloud"
@@ -23,6 +24,7 @@ public enum Disclosure {
     public static func modelCompany(_ model: String) -> String? {
         guard let prefix = model.split(separator: "/").first, model.contains("/") else { return nil }
         switch prefix.lowercased() {
+        case "openrouter": return "OpenRouter"
         case "google": return "Google"
         case "openai": return "OpenAI"
         case "anthropic": return "Anthropic"
@@ -41,11 +43,11 @@ public enum Disclosure {
     }
 
     /// The planner's recipient as people read it: "OpenAI", or for a router
-    /// that passes the request on, "OpenRouter (Google model)".
+    /// that passes the request on, "OpenRouter (Google 모델)".
     public static func plannerName(provider: String, model: String?) -> String? {
         guard let company = company(vendor: BrainLaunch.provider(named: provider).vendor) else { return nil }
         guard let model, let routed = modelCompany(model), routed != company else { return company }
-        return "\(company) (\(routed) model)"
+        return "\(company) (\(routed) 모델)"
     }
 
     /// Who receives data while Freefall runs: the planner's company (with the
@@ -78,8 +80,8 @@ public enum Disclosure {
     /// server at gpu-box.lan"); nil for the default or a loopback address.
     public static func localServer(baseURL: String?) -> String? {
         guard let raw = baseURL?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
-        guard let host = URL(string: raw)?.host, !host.isEmpty else { return "the Ollama server at \(raw)" }
-        return isLoopback(host: host) ? nil : "the Ollama server at \(host)"
+        guard let host = URL(string: raw)?.host, !host.isEmpty else { return "\(raw)의 Ollama 서버" }
+        return isLoopback(host: host) ? nil : "\(host)의 Ollama 서버"
     }
 
     /// The Ollama base URL the brain the app starts will use: the
@@ -102,21 +104,21 @@ public enum Disclosure {
         return nil
     }
 
-    /// "OpenAI", "OpenAI and Google", "OpenRouter, Google and OpenAI".
+    /// "OpenAI", "OpenAI, Google", "OpenRouter, Google, OpenAI".
     public static func list(_ names: [String]) -> String {
         switch names.count {
         case 0: return ""
         case 1: return names[0]
-        default: return names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
+        default: return names.joined(separator: ", ")
         }
     }
 
     /// The first-run screen, shown once before any frame is sent.
     public static func firstRun(recipients: [String]) -> String {
         guard !recipients.isEmpty else {
-            return "Freefall reads your screen, your voice and the text of the app you are using on this Mac only, while it is running."
+            return "Freefall은 실행 중일 때 이 Mac 내부에서만 화면, 음성 및 사용 중인 앱의 텍스트를 읽습니다."
         }
-        return "Freefall sends your screen, your voice and the text of the app you are using to \(list(recipients)), while it is running."
+        return "Freefall은 실행 중일 때 화면, 음성 및 사용 중인 앱의 텍스트를 \(list(recipients))에 전송합니다."
     }
 
     /// The first-run screen for the current setup. The Live model's company
@@ -170,22 +172,21 @@ public enum Disclosure {
 
     /// The extra line when the disclosure is shown again: who is new.
     public static func newRecipientsLine(_ new: [String]) -> String? {
-        new.isEmpty ? nil : "New since you last agreed: \(list(new))."
+        new.isEmpty ? nil : "마지막 동의 이후 새로 추가된 수신처: \(list(new))"
     }
 
     /// The line under it, next to the Private mode link.
-    public static let privateModeHint = "Private mode sends only the windows of one app you pick."
+    public static let privateModeHint = "프라이빗 모드는 선택한 앱 하나의 창만 전송합니다."
 
     /// The menu-bar line. While Freefall works on something (a task, push to
-    /// talk, Live): "Screen → OpenAI", "Safari → OpenAI, Google". While idle
-    /// frames stay with the brain on this Mac until you ask: "Shared with
-    /// OpenAI when you ask".
+    /// talk, Live): "화면 → OpenAI", "Safari → OpenAI, Google". While idle
+    /// frames stay with the brain on this Mac until you ask: "요청 시 OpenAI에 공유".
     public static func menuBarTitle(capture: CaptureMode, targetApp: String?, recipients: [String], active: Bool = true) -> String {
         let app = targetApp.flatMap { $0.isEmpty ? nil : $0 }
-        if capture == .app && app == nil { return "Private: no app picked" }
-        if recipients.isEmpty { return "Stays on this Mac" }
-        guard active else { return "Shared with \(list(recipients)) when you ask" }
-        return "\(capture == .screen ? "Screen" : app ?? "") → \(recipients.joined(separator: ", "))"
+        if capture == .app && app == nil { return "프라이빗: 앱 미선택" }
+        if recipients.isEmpty { return "이 Mac에만 보관됨" }
+        guard active else { return "요청 시 \(list(recipients))에 공유" }
+        return "\(capture == .screen ? "화면" : app ?? "") → \(recipients.joined(separator: ", "))"
     }
 
     /// The indicator sentence (tooltip, popover, Settings): what is sent, and
@@ -193,14 +194,14 @@ public enum Disclosure {
     public static func indicator(capture: CaptureMode, targetApp: String?, recipients: [String], active: Bool = true) -> String {
         switch capture {
         case .screen:
-            if recipients.isEmpty { return "Your screen, voice and app text stay on this Mac" }
-            return active ? "Sending your screen, voice and app text to \(list(recipients))"
-                : "Shared with \(list(recipients)) when you ask: your screen, voice and app text"
+            if recipients.isEmpty { return "화면, 음성, 앱 텍스트가 이 Mac에만 보관됩니다" }
+            return active ? "화면, 음성, 앱 텍스트를 \(list(recipients))에 전송 중"
+                : "요청 시 화면, 음성, 앱 텍스트를 \(list(recipients))에 공유"
         case .app:
-            guard let app = targetApp, !app.isEmpty else { return "Private mode: pick an app to share in Settings" }
-            if recipients.isEmpty { return "Private: only \(app), and it stays on this Mac" }
-            return active ? "Private: sending only \(app) to \(list(recipients))"
-                : "Private: \(app) only, shared with \(list(recipients)) when you ask"
+            guard let app = targetApp, !app.isEmpty else { return "프라이빗 모드: 설정에서 공유할 앱을 선택하세요" }
+            if recipients.isEmpty { return "프라이빗: \(app)만 사용하며 이 Mac에만 보관됩니다" }
+            return active ? "프라이빗: \(app)만 \(list(recipients))에 전송 중"
+                : "프라이빗: 요청 시 \(app)만 \(list(recipients))에 공유"
         }
     }
 }

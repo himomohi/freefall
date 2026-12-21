@@ -7,10 +7,16 @@ import Testing
         #expect(BrainLaunch.spec(provider: "OpenRouter", model: "google/gemini-3.1-flash-lite") == "openrouter:google/gemini-3.1-flash-lite")
         #expect(BrainLaunch.spec(provider: "Anthropic", model: "  ") == "anthropic:claude-haiku-5-5")
         #expect(BrainLaunch.spec(provider: "Local", model: "llava") == "ollama:llava")
+        #expect(BrainLaunch.spec(provider: "Pi", model: "") == "pi:default")
         #expect(BrainLaunch.spec(provider: "Demo", model: "") == "fake:demo")
         #expect(BrainLaunch.spec(provider: "openai", model: "gpt-6-luna") == "openai:gpt-6-luna")
         #expect(BrainLaunch.keyAccounts == ["OPENROUTER_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GEMINI_API_KEY"])
         #expect(BrainLaunch.provider(named: "Demo").keyAccount == nil)
+        #expect(BrainLaunch.provider(named: "Local").displayName == "로컬 (Ollama)")
+        #expect(BrainLaunch.provider(named: "Pi").displayName == "Pi (CLI)")
+        #expect(BrainLaunch.provider(named: "Demo").displayName == "데모")
+        let custom = BrainLaunch.Provider(name: "Custom", vendor: "custom", keyAccount: nil, defaultModel: "m", keyHint: "h")
+        #expect(custom.displayName == "Custom")
     }
 
     @Test func brainGetsTheSelectedProvidersKeyNotEveryKey() {
@@ -41,9 +47,9 @@ import Testing
 
     @Test func externalBrainNoteSaysKeysStayInTheApp() {
         let n = BrainLaunch.externalBrainNote(brainURL: "ws://127.0.0.1:8765/v1/session", provider: "OpenRouter", keySaved: true)
-        #expect(n.contains("already running") && n.contains("started outside the app") && n.contains("OPENROUTER_API_KEY"))
-        #expect(!BrainLaunch.externalBrainNote(brainURL: "u", provider: "OpenRouter", keySaved: false).contains("outside the app"))
-        #expect(!BrainLaunch.externalBrainNote(brainURL: "u", provider: "Demo", keySaved: true).contains("key"))
+        #expect(n.contains("이미 실행 중") && n.contains("외부에서 실행") && n.contains("OPENROUTER_API_KEY"))
+        #expect(!BrainLaunch.externalBrainNote(brainURL: "u", provider: "OpenRouter", keySaved: false).contains("외부에서 실행"))
+        #expect(!BrainLaunch.externalBrainNote(brainURL: "u", provider: "Demo", keySaved: true).contains("키"))
     }
 
     @Test func redactScrubsKeysAndTokenShapes() {
@@ -107,9 +113,9 @@ import Testing
 
     @Test func explainsCommonFailuresInPlainWords() {
         #expect(BrainLaunch.explain(logTail: "ModuleNotFoundError: No module named 'websockets'", port: 8765).contains("make app"))
-        #expect(BrainLaunch.explain(logTail: "error: port 8765 is already in use.", port: 8765).hasPrefix("Port 8765 is taken"))
+        #expect(BrainLaunch.explain(logTail: "error: port 8765 is already in use.", port: 8765).hasPrefix("8765번 포트를"))
         #expect(BrainLaunch.explain(logTail: "PermissionError: ~/.freefall must be private (0700)", port: 1).contains("chmod 700"))
-        #expect(BrainLaunch.explain(logTail: "boom\nValueError: bad provider\n\n", port: 1) == "The brain stopped: ValueError: bad provider")
+        #expect(BrainLaunch.explain(logTail: "boom\nValueError: bad provider\n\n", port: 1) == "브레인이 중단되었습니다: ValueError: bad provider")
         #expect(BrainLaunch.explain(logTail: "", port: 1).contains("brain.log"))
     }
 }

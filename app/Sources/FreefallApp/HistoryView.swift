@@ -22,7 +22,7 @@ struct HistoryView: View {
         for t in filtered {
             if cal.isDateInToday(t.started) { today.append(t) } else if cal.isDateInYesterday(t.started) { yesterday.append(t) } else { earlier.append(t) }
         }
-        return [("Today", today), ("Yesterday", yesterday), ("Earlier", earlier)].filter { !$0.1.isEmpty }
+        return [("오늘", today), ("어제", yesterday), ("이전", earlier)].filter { !$0.1.isEmpty }
     }
 
     static func detailTask(from tasks: [TaskRecord], matching query: String, selection: String?) -> TaskRecord? {
@@ -39,13 +39,13 @@ struct HistoryView: View {
                     }
                 }
             }
-            .searchable(text: $query, placement: .sidebar, prompt: "Search tasks")
+            .searchable(text: $query, placement: .sidebar, prompt: "작업 검색")
             .navigationSplitViewColumnWidth(230)
         } detail: {
             if let t = Self.detailTask(from: state.tasks, matching: query, selection: selection) {
                 detail(t)
             } else {
-                Text(query.isEmpty ? "No tasks yet" : "No tasks match your search").font(T.body).foregroundStyle(P.ink2)
+                Text(query.isEmpty ? "아직 작업 기록이 없습니다" : "검색 결과가 없습니다").font(T.body).foregroundStyle(P.ink2)
             }
         }
         .tint(P.canopy)
@@ -91,12 +91,12 @@ struct HistoryView: View {
                     }
                 }
                 HStack(spacing: 8) {
-                    Button("Replay in Dry-run") {
+                    Button("드라이런으로 다시 실행") {
                         state.mode = .dryRun
                         state.ask(t.title)
                     }.buttonStyle(SecondaryButton())
-                    Button("Copy log") {
-                        let log = t.steps.map { "\($0.line)\t\(String(format: "%.2f s", $0.totalMs / 1000))" }.joined(separator: "\n")
+                    Button("로그 복사") {
+                        let log = t.steps.map { "\($0.line)\t\(String(format: "%.2f초", $0.totalMs / 1000))" }.joined(separator: "\n")
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(log, forType: .string)
                     }.buttonStyle(SecondaryButton())
@@ -108,16 +108,35 @@ struct HistoryView: View {
         .background(P.surface)
     }
 
+    func modeLabel(_ raw: String) -> String {
+        switch raw {
+        case "dry-run": return "드라이런"
+        case "background": return "백그라운드"
+        case "drive": return "드라이브"
+        case "guide": return "가이드"
+        default: return raw.capitalized
+        }
+    }
+
     func meta(_ t: TaskRecord, waited: Double) -> String {
         let cal = Calendar.current
-        let day = cal.isDateInToday(t.started) ? "Today" : cal.isDateInYesterday(t.started) ? "Yesterday"
-            : t.started.formatted(.dateTime.day().month(.abbreviated))
-        var s = "\(day) \(t.started.formatted(date: .omitted, time: .shortened)) · \(t.mode.capitalized) · \(t.steps.count) actions · \(String(format: "%.1f s", t.duration))"
-        if waited > 0 { s += String(format: ", %.1f s of it waiting for you", waited / 1000) }
+        let day: String
+        if cal.isDateInToday(t.started) {
+            day = "오늘"
+        } else if cal.isDateInYesterday(t.started) {
+            day = "어제"
+        } else {
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "ko_KR")
+            f.dateFormat = "M월 d일"
+            day = f.string(from: t.started)
+        }
+        var s = "\(day) \(t.started.formatted(date: .omitted, time: .shortened)) · \(modeLabel(t.mode)) · \(t.steps.count)개 작업 · \(String(format: "%.1f초", t.duration))"
+        if waited > 0 { s += String(format: " (사용자 확인 대기 %.1f초 포함)", waited / 1000) }
         return s
     }
 
-    static let clockNames = ["See", "Send", "Think", "Act", "App", "Check"]
+    static let clockNames = ["보기", "전송", "생각", "실행", "앱", "확인"]
     static let clockColors: [Color] = [P.ink3, P.ink3.opacity(0.5), P.canopy, P.canopyHi.opacity(0.6), P.sky, P.sky.opacity(0.45)]
 
     var legend: some View {
@@ -130,7 +149,7 @@ struct HistoryView: View {
             }
             HStack(spacing: 4) {
                 Hatch().frame(width: 8, height: 8).clipShape(RoundedRectangle(cornerRadius: 2))
-                Text("Waited for you").font(T.caption).foregroundStyle(P.ink2)
+                Text("사용자 확인 대기").font(T.caption).foregroundStyle(P.ink2)
             }
         }
         .accessibilityHidden(true)
@@ -166,17 +185,17 @@ struct HistoryView: View {
                 }
                 .frame(width: width, height: 10, alignment: .leading)
                 if let waited = s.waitedMs, waited > 0 {
-                    Text(String(format: "waited %.1f s for you", waited / 1000)).font(.system(size: 9.5)).foregroundStyle(P.hold)
+                    Text(String(format: "사용자 확인 대기 %.1f초", waited / 1000)).font(.system(size: 9.5)).foregroundStyle(P.hold)
                 }
             }
-            .help(zip(Self.clockNames, values).map { "\($0) \(Int($1)) ms" }.joined(separator: "  "))
+            .help(zip(Self.clockNames, values).map { "\($0) \(Int($1))ms" }.joined(separator: "  "))
             Spacer()
-            Text(String(format: "%.2f s", s.totalMs / 1000)).font(T.monoStrong.monospacedDigit()).foregroundStyle(P.ink)
-                .fixedSize().frame(width: 58, alignment: .trailing)
+            Text(String(format: "%.2f초", s.totalMs / 1000)).font(T.monoStrong.monospacedDigit()).foregroundStyle(P.ink)
+                .fixedSize().frame(width: 64, alignment: .trailing)
         }
         .padding(.vertical, 9)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Action \(n), \(s.text), \(String(format: "%.1f", s.totalMs / 1000)) seconds: think \(Int(s.think ?? 0)) milliseconds, act \(Int(s.act ?? 0))")
+        .accessibilityLabel("작업 \(n), \(s.text), \(String(format: "%.1f", s.totalMs / 1000))초: 생각 \(Int(s.think ?? 0))밀리초, 실행 \(Int(s.act ?? 0))밀리초")
     }
 }
 

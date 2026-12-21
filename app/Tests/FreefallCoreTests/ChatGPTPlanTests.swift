@@ -94,6 +94,6 @@ import Testing
         for s in [ChatGPTPlan.SignIn.unchecked, .missing, .chatgpt, .apiKey, .signedOut, .unknown] {
             #expect(!s.summary.isEmpty && !s.summary.contains("sk-"))
         }
-        #expect(ChatGPTPlan.explainer.contains("never reads your Codex sign-in"))
+        #expect(ChatGPTPlan.explainer.contains("절대 읽지 않습니다"))
     }
 }

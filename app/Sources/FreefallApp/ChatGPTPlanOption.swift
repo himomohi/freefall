@@ -69,7 +69,7 @@ struct ChatGPTPlanRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Toggle(isOn: Binding(get: { state.useChatGPTPlan }, set: { state.setUseChatGPTPlan($0) })) {
-                Text("Use my ChatGPT plan")
+                Text("내 ChatGPT 플랜 사용")
             }
             .disabled(!state.useChatGPTPlan && !state.chatgptSignIn.usable)
             .accessibilityHint(ChatGPTPlan.explainer)
@@ -79,7 +79,7 @@ struct ChatGPTPlanRow: View {
                 Image(systemName: state.chatgptSignIn.usable ? "checkmark.circle.fill" : "info.circle")
                     .foregroundStyle(state.chatgptSignIn.usable ? P.landed : P.ink3).font(.system(size: 11))
                 Text(state.chatgptSignIn.summary).font(T.caption).foregroundStyle(P.ink3)
-                Button("Check again") { state.checkChatGPTPlan() }.buttonStyle(LinkButton())
+                Button("다시 확인") { state.checkChatGPTPlan() }.buttonStyle(LinkButton())
             }
         }
         .onAppear { if state.chatgptSignIn == .unchecked { state.checkChatGPTPlan() } }

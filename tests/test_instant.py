@@ -373,3 +373,79 @@ def test_unmatched_text_still_goes_to_the_model(monkeypatch):
 
     asyncio.run(run())
     assert built == ["openai:gpt-6-luna", "openai:gpt-6-luna"]
+
+
+@pytest.mark.parametrize(
+    "text, kind, extra",
+    [
+        ("아래로 스크롤", "scroll", dict(dy=360)),
+        ("밑으로 스크롤 2", "scroll", dict(dy=240)),
+        ("스크롤 아래", "scroll", dict(dy=360)),
+        ("스크롤 다운 3", "scroll", dict(dy=360)),
+        ("아래로 조금 스크롤", "scroll", dict(dy=120)),
+        ("아래로 살짝 스크롤", "scroll", dict(dy=120)),
+        ("아래로 많이 스크롤", "scroll", dict(dy=960)),
+        ("조금 내려", "scroll", dict(dy=120)),
+        ("위로 스크롤 4", "scroll", dict(dy=-480)),
+        ("스크롤 위", "scroll", dict(dy=-360)),
+        ("스크롤 업 2", "scroll", dict(dy=-240)),
+        ("위로 조금 스크롤", "scroll", dict(dy=-120)),
+        ("위로 많이 스크롤", "scroll", dict(dy=-960)),
+        ("조금 올려", "scroll", dict(dy=-120)),
+        ("다음 탭", "press", dict(keys=("control", "tab"))),
+        ("다음 탭으로 이동해줘", "press", dict(keys=("control", "tab"))),
+        ("이전 탭", "press", dict(keys=("control", "shift", "tab"))),
+        ("앞 탭", "press", dict(keys=("control", "shift", "tab"))),
+        ("확대", "press", dict(keys=("cmd", "="))),
+        ("화면 확대해 주세요", "press", dict(keys=("cmd", "="))),
+        ("줌 인", "press", dict(keys=("cmd", "="))),
+        ("축소", "press", dict(keys=("cmd", "-"))),
+        ("줌 아웃", "press", dict(keys=("cmd", "-"))),
+        ("클릭", "click", dict(count=1, button="left")),
+        ("여기 클릭해줘", "click", dict(count=1, button="left")),
+        ("더블 클릭", "click", dict(count=2)),
+        ("두 번 클릭", "click", dict(count=2)),
+        ("우클릭", "click", dict(button="right")),
+        ("오른쪽 클릭", "click", dict(button="right")),
+        ("사파리 열어줘", "open", dict(text="Safari")),
+        ("파인더 실행해줘", "open", dict(text="Finder")),
+        ("열기 터미널", "open", dict(text="Terminal")),
+        ("다운로드 폴더 열어", "open", dict(text="Downloads")),
+        ("시스템 설정 열어주세요", "open", dict(text="System Settings")),
+        ('"안녕하세요, 반가워요?" 입력해줘', "type", dict(text="안녕하세요, 반가워요?")),
+        ("'hello' 입력", "type", dict(text="hello")),
+        ('입력 "제발 해줘"', "type", dict(text="제발 해줘")),
+        ("입력 안녕하세요", "type", dict(text="안녕하세요")),
+        ("엔터 눌러줘", "press", dict(keys=("return",))),
+        ("이스케이프 눌러", "press", dict(keys=("escape",))),
+        ("스페이스바 눌러줘", "press", dict(keys=("space",))),
+        ("백스페이스 눌러", "press", dict(keys=("delete",))),
+        ("커맨드+t 눌러줘", "press", dict(keys=("cmd", "t"))),
+        ("cmd+t 눌러줘", "press", dict(keys=("cmd", "t"))),
+    ],
+)
+def test_korean_grammar_matches(text, kind, extra):
+    m = instant.match(text)
+    assert m is not None and m.kind == kind, (text, m)
+    for k, v in extra.items():
+        assert getattr(m, k) == v
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "설정 열고 다크모드 켜줘",
+        "안나에게 답장 입력해줘",
+        "입력 안나에게 답장",
+        "사파리 열어 그리고 탭 닫아",
+        "스크롤하고 클릭해줘",
+        "사파리 열어줘?",
+        "아래로 스크롤 500",
+        "다시",
+        "조금 더",
+        "새 탭 열어줘",
+    ],
+)
+def test_korean_tasky_phrases_go_to_model(text):
+    assert instant.match(text) is None
+

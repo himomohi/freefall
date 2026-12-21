@@ -70,11 +70,22 @@ public final class SystemSpeech: SpeechEngine {
         self.rate = Float(lo + (hi - lo) * min(1, max(0, rate)))
     }
 
+    static func containsHangul(_ text: String) -> Bool {
+        text.unicodeScalars.contains { scalar in
+            let v = scalar.value
+            return (0xAC00...0xD7A3).contains(v) || (0x1100...0x11FF).contains(v) || (0x3130...0x318F).contains(v)
+        }
+    }
+
     public func speak(_ text: String) {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         let u = AVSpeechUtterance(string: t)
-        u.voice = voice
+        if let voice {
+            u.voice = voice
+        } else if Self.containsHangul(t) {
+            u.voice = AVSpeechSynthesisVoice(language: "ko-KR")
+        }
         u.rate = rate
         synth.speak(u)  // queued after anything still speaking
     }
@@ -205,7 +216,7 @@ public final class OpenAISpeech: SpeechEngine {
                 if even > 0 { sink.play(pending.prefix(even)); played = true }
             } catch {
                 guard current(gen) else { return }
-                onError?("cloud voice failed: \(Self.describe(error)); using the on-device voice")
+                onError?("클라우드 음성 실패 (\(Self.describe(error))); 기기 내 음성으로 전환합니다")
                 if !played { fallback?.speak(text) }
             }
         }
@@ -215,7 +226,7 @@ public final class OpenAISpeech: SpeechEngine {
 
     static func describe(_ error: Error) -> String {
         if case FetchError.status(let code) = error { return "HTTP \(code)" }
-        return (error as? URLError).map { "network error \($0.code.rawValue)" } ?? "error"
+        return (error as? URLError).map { "네트워크 오류 \($0.code.rawValue)" } ?? "오류"
     }
 
     /// URLSession streaming: yields the body in pieces as they arrive.

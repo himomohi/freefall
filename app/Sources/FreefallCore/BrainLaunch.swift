@@ -6,13 +6,24 @@ import Foundation
 public enum BrainLaunch {
     /// A provider the app offers, with the brain's vendor prefix and key name.
     public struct Provider: Equatable, Sendable {
-        public let name: String  // shown in the UI and stored in UserDefaults
+        public let name: String  // stored in UserDefaults
         public let vendor: String  // brain spec prefix
         public let keyAccount: String?  // Keychain account = env var name
         public let defaultModel: String
         public let keyHint: String  // where to get a key, plain words
+        public let displayName: String  // shown in the UI
         /// Replays a fixed script without looking at the screen: dry run only.
         public var scripted: Bool { vendor == "fake" }
+
+        public init(name: String, vendor: String, keyAccount: String?, defaultModel: String, keyHint: String,
+                    displayName: String? = nil) {
+            self.name = name
+            self.vendor = vendor
+            self.keyAccount = keyAccount
+            self.defaultModel = defaultModel
+            self.keyHint = keyHint
+            self.displayName = displayName ?? name
+        }
     }
 
     /// The mode a session really gets. The Demo model is always a dry run (its
@@ -26,19 +37,29 @@ public enum BrainLaunch {
 
     public static let providers: [Provider] = [
         Provider(name: "OpenRouter", vendor: "openrouter", keyAccount: "OPENROUTER_API_KEY",
-                 defaultModel: "google/gemini-3.1-flash-lite", keyHint: "One key for many models: openrouter.ai/keys"),
+                 defaultModel: "google/gemini-3.1-flash-lite", keyHint: "하나의 키로 여러 모델 사용: openrouter.ai/keys",
+                 displayName: "OpenRouter"),
         Provider(name: "OpenAI", vendor: "openai", keyAccount: "OPENAI_API_KEY",
-                 defaultModel: "gpt-6-luna", keyHint: "platform.openai.com/api-keys"),
+                 defaultModel: "gpt-6-luna", keyHint: "platform.openai.com/api-keys",
+                 displayName: "OpenAI"),
         Provider(name: "Anthropic", vendor: "anthropic", keyAccount: "ANTHROPIC_API_KEY",
-                 defaultModel: "claude-haiku-5-5", keyHint: "console.anthropic.com/settings/keys"),
+                 defaultModel: "claude-haiku-5-5", keyHint: "console.anthropic.com/settings/keys",
+                 displayName: "Anthropic"),
         Provider(name: "Gemini", vendor: "gemini", keyAccount: "GEMINI_API_KEY",
-                 defaultModel: "gemini-3.1-flash-lite", keyHint: "aistudio.google.com/apikey"),
+                 defaultModel: "gemini-3.1-flash-lite", keyHint: "aistudio.google.com/apikey",
+                 displayName: "Gemini"),
         Provider(name: "Local", vendor: "ollama", keyAccount: nil,
-                 defaultModel: "qwen2.5vl:7b", keyHint: "Runs on this Mac with Ollama, no key needed"),
+                 defaultModel: "qwen2.5vl:7b", keyHint: "이 Mac에서 Ollama로 실행 (API 키 불필요)",
+                 displayName: "로컬 (Ollama)"),
         Provider(name: ChatGPTPlan.providerName, vendor: "chatgpt", keyAccount: nil,
-                 defaultModel: "default", keyHint: "Uses your own Codex CLI (codex login), no API key"),
+                 defaultModel: "default", keyHint: "설치된 Codex CLI 사용 (codex login, API 키 불필요)",
+                 displayName: "ChatGPT 플랜"),
+        Provider(name: PiPlan.providerName, vendor: "pi", keyAccount: nil,
+                 defaultModel: "default", keyHint: "설치된 Pi CLI 사용 (별도 API 키 불필요)",
+                 displayName: "Pi (CLI)"),
         Provider(name: "Demo", vendor: "fake", keyAccount: nil,
-                 defaultModel: "demo", keyHint: "A scripted model for a first look: no key, no network"),
+                 defaultModel: "demo", keyHint: "미리보기용 스크립트 모델 (키·네트워크 불필요)",
+                 displayName: "데모"),
     ]
 
     /// Every Keychain account the app can store (Settings > Models > API keys).
@@ -92,9 +113,9 @@ public enum BrainLaunch {
     /// in the app are not pushed to it.
     public static func externalBrainNote(brainURL: String, provider name: String, keySaved: Bool) -> String {
         let p = provider(named: name)
-        var note = "Using the brain already running at \(brainURL)."
+        var note = "\(brainURL)에서 이미 실행 중인 브레인을 사용하고 있습니다."
         if let account = p.keyAccount, keySaved {
-            note += " Your \(p.name) key is saved in Freefall, but this brain was started outside the app and uses its own environment (\(account))."
+            note += " Freefall에 \(p.displayName) 키가 저장되어 있지만, 이 브레인은 앱 외부에서 실행되었으므로 자체 환경 변수(\(account))를 사용합니다."
         }
         return note
     }
@@ -187,27 +208,27 @@ public enum BrainLaunch {
     }
 
     public static let notInstalledMessage =
-        "Freefall could not find its brain. In the Freefall folder, run: make app"
+        "Freefall 브레인을 찾을 수 없습니다. Freefall 폴더에서 다음 명령어를 실행하세요: make app"
 
     /// Turn the tail of the brain's log into one plain sentence.
     public static func explain(logTail: String, port: Int) -> String {
         let t = logTail
         if t.contains("No module named") || t.contains("ModuleNotFoundError") {
-            return "The brain's Python setup is incomplete. In the Freefall folder, run: make app"
+            return "브레인의 Python 환경 설정이 완료되지 않았습니다. Freefall 폴더에서 다음 명령어를 실행하세요: make app"
         }
         if t.contains("already in use") || t.contains("Address already in use") || t.contains("Errno 48") {
-            return "Port \(port) is taken by another program. Quit it, or change the brain URL in Settings."
+            return "\(port)번 포트를 다른 프로그램이 사용 중입니다. 해당 프로그램을 종료하거나 설정에서 브레인 URL을 변경하세요."
         }
         if t.contains("must be private") {
-            return "The folder ~/.freefall is shared with other users. Run: chmod 700 ~/.freefall"
+            return "~/.freefall 폴더가 다른 사용자와 공유되어 있습니다. 다음 명령어를 실행하세요: chmod 700 ~/.freefall"
         }
         if t.contains("requires a different Python") || t.contains("SyntaxError") {
-            return "The brain needs Python 3.11 or newer. Run: make app"
+            return "브레인에는 Python 3.11 이상이 필요합니다. 다음 명령어를 실행하세요: make app"
         }
         let last = t.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.last { !$0.isEmpty }
         if let last, !last.isEmpty {
-            return "The brain stopped: \(last.prefix(160))"
+            return "브레인이 중단되었습니다: \(last.prefix(160))"
         }
-        return "The brain did not start. See ~/Library/Logs/Freefall/brain.log"
+        return "브레인을 시작하지 못했습니다. ~/Library/Logs/Freefall/brain.log 파일을 확인하세요."
     }
 }

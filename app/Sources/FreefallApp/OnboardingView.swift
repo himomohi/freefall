@@ -27,15 +27,15 @@ struct OnboardingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            art.frame(height: page == .sayHi ? 260 : page == .model ? 160 : page == .share ? 120 : 200).clipped()
+            art.frame(height: page == .sayHi ? 260 : page == .model ? 120 : page == .share ? 120 : 200).clipped()
             VStack(alignment: .leading, spacing: 0) {
-                progress.padding(.bottom, 14)
+                progress.padding(.bottom, page == .model ? 8 : 14)
                 content
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 32)
-            .padding(.top, 18)
-            .padding(.bottom, 22)
+            .padding(.top, page == .model ? 14 : 18)
+            .padding(.bottom, page == .model ? 16 : 22)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(width: 540, height: 470)
@@ -81,43 +81,43 @@ struct OnboardingView: View {
                         .frame(width: 16, height: 3)
                 }
             }
-            Text("Step \(page.rawValue + 1) of \(Page.allCases.count)").font(T.caption).foregroundStyle(P.ink3)
+            Text("단계 \(page.rawValue + 1) / \(Page.allCases.count)").font(T.caption).foregroundStyle(P.ink3)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(page.rawValue + 1) of \(Page.allCases.count)")
+        .accessibilityLabel("단계 \(page.rawValue + 1) / \(Page.allCases.count)")
     }
 
     struct Copy { let title, body, pane, waiting: String }
     var copy: Copy {
         switch page {
         case .microphone:
-            return Copy(title: "Let Freefall hear you", body: "Freefall hears you while you hold the talk keys, and all the time in Live mode. Your voice goes to the model you pick.",
-                        pane: "Privacy_Microphone", waiting: "Waiting for Microphone")
+            return Copy(title: "Freefall이 음성을 들을 수 있게 허용", body: "말하기 단축키를 누르고 있는 동안과 라이브 모드에서 음성을 듣습니다. 음성은 선택한 모델로 전송됩니다.",
+                        pane: "Privacy_Microphone", waiting: "마이크 권한 대기 중")
         case .screen:
-            return Copy(title: "Let Freefall see your screen", body: "While it is running, Freefall streams your whole screen to the model you pick, so it can see what you see and where to click.",
-                        pane: "Privacy_ScreenCapture", waiting: "Waiting for Screen Recording")
+            return Copy(title: "Freefall이 화면을 볼 수 있게 허용", body: "실행 중 전체 화면을 선택한 모델로 전송해 화면 내용과 클릭할 위치를 파악합니다.",
+                        pane: "Privacy_ScreenCapture", waiting: "화면 기록 권한 대기 중")
         case .accessibility:
-            return Copy(title: "Let Freefall use your apps", body: "Accessibility lets Freefall press buttons and type for you, and stop the moment you touch the mouse or keyboard.",
-                        pane: "Privacy_Accessibility", waiting: "Waiting for Accessibility")
+            return Copy(title: "Freefall이 앱을 제어할 수 있게 허용", body: "손쉬운 사용 권한으로 버튼을 누르고 글자를 입력하며, 마우스나 키보드를 건드리면 즉시 멈춥니다.",
+                        pane: "Privacy_Accessibility", waiting: "손쉬운 사용 권한 대기 중")
         case .model:
-            return Copy(title: "Pick a model", body: "Any provider works. Your key goes to the login Keychain and is handed only to the brain Freefall starts on this Mac.",
+            return Copy(title: "모델 선택", body: "원하는 프로바이더를 사용할 수 있습니다. 키는 로그인 키체인에 저장되며 이 Mac의 브레인에만 전달됩니다.",
                         pane: "", waiting: "")
         case .share:
-            return Copy(title: "What Freefall sends", body: "", pane: "", waiting: "")
+            return Copy(title: "Freefall 데이터 전송 안내", body: "", pane: "", waiting: "")
         case .tryIt:
-            return Copy(title: "Try a dry run", body: "Freefall looks at your screen and plans its steps. Dry run: it draws where it would act and clicks nothing.",
+            return Copy(title: "드라이런 해보기", body: "Freefall이 화면을 보고 단계를 계획합니다. 드라이런 모드에서는 실제로 클릭하지 않고 위치만 표시합니다.",
                         pane: "", waiting: "")
         case .sayHi:
-            return Copy(title: "Say hi", body: "Hold \(Freefall.talkShortcut) and say hello. Let go when you are done.", pane: "", waiting: "")
+            return Copy(title: "인사해 보기", body: "\(Freefall.talkShortcut)를 길게 누르고 인사해 보세요. 말을 마치면 키에서 손을 떼세요.", pane: "", waiting: "")
         }
     }
 
     @ViewBuilder var content: some View {
         let c = copy
-        Text(c.title).font(T.display).tracking(-0.4).foregroundStyle(P.ink).padding(.bottom, 8)
+        Text(c.title).font(T.display).tracking(-0.4).foregroundStyle(P.ink).padding(.bottom, page == .model ? 4 : 8)
         if !c.body.isEmpty {
             Text(c.body).font(T.body).foregroundStyle(P.ink2).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, page == .model ? 12 : 18)
+                .padding(.bottom, page == .model ? 8 : 18)
         }
         if page == .model {
             modelPicker
@@ -131,32 +131,32 @@ struct OnboardingView: View {
                 Text("+").font(T.body).foregroundStyle(P.ink3)
                 keycap(nil, "space", lit: state.listening, wide: true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Your talk shortcut").font(T.label).foregroundStyle(P.ink)
-                    Text("Works in any app. Also shown in the menu bar menu and Settings > Shortcuts.")
+                    Text("말하기 단축키").font(T.label).foregroundStyle(P.ink)
+                    Text("어느 앱에서나 작동합니다. 메뉴 막대와 설정 > 단축키에서도 확인할 수 있습니다.")
                         .font(T.caption).foregroundStyle(P.ink2).fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.leading, 6)
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Your talk shortcut: \(Freefall.talkShortcutWords). Works in any app.")
+            .accessibilityLabel("말하기 단축키: \(Freefall.talkShortcutWords). 어느 앱에서나 작동합니다.")
             .padding(.bottom, 16)
             HStack(spacing: 10) {
-                Button(replied ? "Start using Freefall" : "Start using Freefall") {
+                Button("Freefall 시작하기") {
                     state.onboarded = true
                     finish()
                 }
                 .buttonStyle(PrimaryButton())
-                Button("Skip for now") { state.onboarded = true; finish() }.buttonStyle(LinkButton())
+                Button("지금은 건너뛰기") { state.onboarded = true; finish() }.buttonStyle(LinkButton())
             }
         } else {
             HStack(spacing: 10) {
                 if granted {
-                    Button("Next") { next() }.buttonStyle(PrimaryButton())
+                    Button("다음") { next() }.buttonStyle(PrimaryButton())
                 } else {
                     // Microphone: ask macOS first (an app appears under Privacy >
                     // Microphone only after it asked); after a decision, open Settings.
                     let ask = page == .microphone && mic.status == .notDetermined
-                    Button(ask ? "Allow Microphone" : "Open System Settings") {
+                    Button(ask ? "마이크 허용" : "시스템 설정 열기") {
                         if page == .microphone {
                             Task { await mic.resolve { PermissionsModel.open(c.pane) } }
                         } else {
@@ -164,18 +164,18 @@ struct OnboardingView: View {
                         }
                     }
                     .buttonStyle(PrimaryButton()).disabled(mic.requesting)
-                    Button("Not now") { next() }.buttonStyle(SecondaryButton()).disabled(mic.requesting)
+                    Button("나중에") { next() }.buttonStyle(SecondaryButton()).disabled(mic.requesting)
                 }
             }
             .padding(.bottom, 14)
             HStack(spacing: 6) {
                 if granted {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(P.landed).font(.system(size: 12))
-                    Text("Done").font(T.callout).foregroundStyle(P.ink2)
+                    Text("완료").font(T.callout).foregroundStyle(P.ink2)
                 } else if page == .microphone && mic.status == .denied {
-                    Text("Turn on Freefall in Privacy & Security > Microphone.").font(T.callout).foregroundStyle(P.ink2)
+                    Text("개인정보 보호 및 보안 > 마이크에서 Freefall을 켜세요.").font(T.callout).foregroundStyle(P.ink2)
                 } else if page == .microphone && mic.status == .restricted {
-                    Text("Your Mac restricts microphone access.").font(T.callout).foregroundStyle(P.ink2)
+                    Text("이 Mac에서 마이크 접근이 제한되어 있습니다.").font(T.callout).foregroundStyle(P.ink2)
                 } else {
                     ProgressView().controlSize(.mini)
                     Text(c.waiting).font(T.callout).foregroundStyle(P.ink2)
@@ -196,38 +196,48 @@ struct OnboardingView: View {
                 state.model = BrainLaunch.provider(named: name).defaultModel
                 keyDraft = KeychainDraft()
             })) {
-                ForEach(BrainLaunch.providers, id: \.name) { Text($0.name).tag($0.name) }
+                ForEach(BrainLaunch.providers, id: \.name) { Text($0.displayName).tag($0.name) }
             }
-            .labelsHidden().frame(width: 130)
-            .accessibilityLabel("Provider")
-            TextField("Model", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder)
-                .accessibilityLabel("Model")
+            .labelsHidden().frame(width: 145)
+            .accessibilityLabel("프로바이더")
+            TextField("모델", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder)
+                .accessibilityLabel("모델")
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, 6)
         if let account = chosen.keyAccount {
             HStack(spacing: 8) {
                 if hasKey && !keyDraft.replacing {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(P.landed).font(.system(size: 12))
-                    Text("\(account) saved in Keychain").font(T.callout).foregroundStyle(P.ink2)
+                    Text("\(account) 키체인에 저장됨").font(T.callout).foregroundStyle(P.ink2)
                     Spacer()
-                    Button("Replace") { keyDraft.beginReplacement() }.buttonStyle(LinkButton())
+                    Button("변경") { keyDraft.beginReplacement() }.buttonStyle(LinkButton())
                 } else {
-                    SecureField("Paste your \(chosen.name) key", text: $keyDraft.value).textFieldStyle(.roundedBorder)
+                    SecureField("\(chosen.displayName) API 키 붙여넣기", text: $keyDraft.value).textFieldStyle(.roundedBorder)
                         .onSubmit(saveKey)
-                    Button("Save", action: saveKey).buttonStyle(SecondaryButton()).disabled(!keyDraft.canSave)
+                    Button("저장", action: saveKey).buttonStyle(SecondaryButton()).disabled(!keyDraft.canSave)
                 }
             }
-            .padding(.bottom, 6)
+            .padding(.bottom, 4)
         }
         if keyDraft.saveFailed {
-            Text("Could not save to Keychain. Try again.").font(T.caption).foregroundStyle(P.cutaway)
+            Text("키체인에 저장하지 못했습니다. 다시 시도해 주세요.").font(T.caption).foregroundStyle(P.cutaway)
         }
-        Text(chosen.keyHint).font(T.caption).foregroundStyle(P.ink3).padding(.bottom, 10)
-        ChatGPTPlanRow(state: state).padding(.bottom, 12)
+        Text(chosen.keyHint).font(T.caption).foregroundStyle(P.ink3).padding(.bottom, 6)
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 8) {
+                ChatGPTPlanRow(state: state)
+                Divider().overlay(P.hairline)
+                PiPlanRow(state: state)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.trailing, 4)
+        }
+        .scrollIndicators(.automatic)
+        .padding(.bottom, 10)
         HStack(spacing: 10) {
-            Button("Continue") { next() }.buttonStyle(PrimaryButton())
+            Button("다음") { next() }.buttonStyle(PrimaryButton())
             if !hasKey {
-                Button("Use the Demo model") {
+                Button("데모 모델 사용") {
                     state.provider = "Demo"
                     state.model = "demo"
                 }.buttonStyle(LinkButton())
@@ -249,21 +259,21 @@ struct OnboardingView: View {
             switch state.demo {
             case .idle:
                 Image(systemName: hasKey ? "eye" : "bolt").foregroundStyle(P.ink3).font(.system(size: 12))
-                Text(hasKey ? "Model: \(state.providerSpec)"
-                     : "No key yet? Instant commands like \u{201C}scroll down\u{201D} and \u{201C}next tab\u{201D} need no model.")
+                Text(hasKey ? "모델: \(state.providerSpec)"
+                     : "키가 없어도 괜찮습니다. \u{201C}\(AppState.instantDemoText)\u{201D}, \u{201C}다음 탭\u{201D} 같은 즉시 명령어는 모델 없이 실행됩니다.")
                     .font(T.callout).foregroundStyle(P.ink2).lineLimit(2)
             case .running:
                 ProgressView().controlSize(.mini)
-                Text(state.brainNote ?? (state.status == .connected ? "Planning on your screen" : "Connecting"))
+                Text(state.brainNote ?? (state.status == .connected ? "화면에서 계획 세우는 중" : "연결 중"))
                     .font(T.callout).foregroundStyle(P.ink2).lineLimit(1)
             case .done(let n, let said):
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(P.landed).font(.system(size: 12))
                 if state.demoInstant {
-                    Text("\u{201C}\(AppState.instantDemoText)\u{201D} ran instantly: no model, no key, no network. "
-                         + "Dry run, so nothing moved. Try \u{201C}next tab\u{201D} or \u{201C}zoom in\u{201D} any time.")
+                    Text("\u{201C}\(AppState.instantDemoText)\u{201D} 명령어가 즉시 실행되었습니다. 모델, 키, 네트워크가 필요하지 않습니다. "
+                         + "드라이런이므로 아무것도 움직이지 않았습니다. 언제든 \u{201C}다음 탭\u{201D}, \u{201C}확대\u{201D}도 사용해 보세요.")
                         .font(T.callout).foregroundStyle(P.ink2).lineLimit(3)
                 } else {
-                    Text((said.isEmpty ? "" : "\u{201C}\(said)\u{201D}\n") + "Planned \(n) step\(n == 1 ? "" : "s"). Nothing was clicked or typed.")
+                    Text((said.isEmpty ? "" : "\u{201C}\(said)\u{201D}\n") + "\(n)단계를 계획했습니다. 실제로 클릭하거나 입력하지 않았습니다.")
                         .font(T.callout).foregroundStyle(P.ink2).lineLimit(3)
                 }
             case .failed(let why):
@@ -275,21 +285,21 @@ struct OnboardingView: View {
         .padding(.bottom, 12)
         HStack(spacing: 10) {
             if case .done = state.demo {
-                Button("Continue") { next() }.buttonStyle(PrimaryButton())
-                Button("Run again") { state.demoInstant ? state.runInstantDemo() : state.runDemo() }.buttonStyle(SecondaryButton())
+                Button("다음") { next() }.buttonStyle(PrimaryButton())
+                Button("다시 실행") { state.demoInstant ? state.runInstantDemo() : state.runDemo() }.buttonStyle(SecondaryButton())
             } else if !hasKey {
                 // No key yet: the instant command is the first thing that works.
-                Button("Try \u{201C}\(AppState.instantDemoText)\u{201D}") { state.runInstantDemo() }.buttonStyle(PrimaryButton())
+                Button("\u{201C}\(AppState.instantDemoText)\u{201D} 해보기") { state.runInstantDemo() }.buttonStyle(PrimaryButton())
                     .disabled(state.demo == .running)
-                Button("Run a dry run") { state.runDemo() }.buttonStyle(SecondaryButton())
+                Button("드라이런 해보기") { state.runDemo() }.buttonStyle(SecondaryButton())
                     .disabled(state.demo == .running)
-                Button("Skip") { next() }.buttonStyle(LinkButton())
+                Button("건너뛰기") { next() }.buttonStyle(LinkButton())
             } else {
-                Button("Run a dry run") { state.runDemo() }.buttonStyle(PrimaryButton())
+                Button("드라이런 해보기") { state.runDemo() }.buttonStyle(PrimaryButton())
                     .disabled(state.demo == .running)
-                Button("Try \u{201C}\(AppState.instantDemoText)\u{201D}") { state.runInstantDemo() }.buttonStyle(SecondaryButton())
+                Button("\u{201C}\(AppState.instantDemoText)\u{201D} 해보기") { state.runInstantDemo() }.buttonStyle(SecondaryButton())
                     .disabled(state.demo == .running)
-                Button("Skip") { next() }.buttonStyle(LinkButton())
+                Button("건너뛰기") { next() }.buttonStyle(LinkButton())
             }
         }
     }
@@ -307,18 +317,23 @@ struct OnboardingView: View {
 
     // MARK: - Art
 
-    struct Chip { let name: String; let x: CGFloat; let y: CGFloat }
-    static let chips = [Chip(name: "OpenRouter", x: -150, y: -24), Chip(name: "OpenAI", x: -55, y: 14),
-                        Chip(name: "Anthropic", x: 55, y: -24), Chip(name: "Gemini", x: 150, y: 14),
-                        Chip(name: "Local", x: 0, y: -56)]
+    struct Chip { let name: String; let label: String; let x: CGFloat; let y: CGFloat }
+    static let chips = [
+        Chip(name: "OpenRouter", label: "OpenRouter", x: -140, y: -38),
+        Chip(name: "Local", label: "로컬", x: 0, y: -38),
+        Chip(name: "Anthropic", label: "Anthropic", x: 136, y: -38),
+        Chip(name: "OpenAI", label: "OpenAI", x: -112, y: -4),
+        Chip(name: PiPlan.providerName, label: "Pi", x: 0, y: -4),
+        Chip(name: "Gemini", label: "Gemini", x: 112, y: -4),
+    ]
 
-    func providerChip(_ name: String, x: CGFloat, y: CGFloat) -> some View {
-        let on = name == chosen.name
-        return Text(name).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.black.opacity(0.75))
-            .padding(.horizontal, 12).frame(height: 28)
+    func providerChip(_ chip: Chip) -> some View {
+        let on = chip.name == chosen.name
+        return Text(chip.label).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.black.opacity(0.75))
+            .padding(.horizontal, 10).frame(height: 26)
             .background(Capsule().fill(Color.white.opacity(on ? 1 : 0.7)))
             .overlay(Capsule().stroke(on ? P.canopy : Color.clear, lineWidth: 2))
-            .offset(x: x, y: y)
+            .offset(x: chip.x, y: chip.y)
     }
 
     @ViewBuilder var art: some View {
@@ -346,7 +361,7 @@ struct OnboardingView: View {
                 }
             case .accessibility:
                 ZStack {
-                    Text("Search").font(.system(size: 13, weight: .semibold)).foregroundStyle(.black.opacity(0.8))
+                    Text("검색").font(.system(size: 13, weight: .semibold)).foregroundStyle(.black.opacity(0.8))
                         .padding(.horizontal, 14).frame(height: 30)
                         .background(RoundedRectangle(cornerRadius: 8).fill(.white))
                         .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
@@ -355,8 +370,8 @@ struct OnboardingView: View {
                 }
             case .model:
                 ZStack {
-                    ForEach(Self.chips, id: \.name) { chip in providerChip(chip.name, x: chip.x, y: chip.y) }
-                    BuddyView(state: .thinking).scaleEffect(1.8).offset(y: 50)
+                    ForEach(Self.chips, id: \.name) { chip in providerChip(chip) }
+                    BuddyView(state: .thinking).scaleEffect(1.5).offset(y: 40)
                 }
             case .share:
                 ZStack {
@@ -370,7 +385,7 @@ struct OnboardingView: View {
                         .shadow(color: .black.opacity(0.15), radius: 10, y: 6)
                     Circle().stroke(P.canopy, style: StrokeStyle(lineWidth: 2, dash: [4, 3])).frame(width: 40, height: 40)
                         .offset(x: 40, y: 10)
-                    Text("DRY RUN").font(.system(size: 10, weight: .bold)).tracking(1).foregroundStyle(P.canopy)
+                    Text("드라이런").font(.system(size: 10, weight: .bold)).tracking(1).foregroundStyle(P.canopy)
                         .offset(x: -54, y: -42)
                     BuddyView(state: .working).scaleEffect(1.6).offset(x: 40 + 18, y: 10 + 18)
                 }
@@ -382,12 +397,13 @@ struct OnboardingView: View {
                     }
                     BuddyView(state: .listening, micLevel: 0.4).scaleEffect(2.4)
                     if replied {
-                        Text("Hi. I'm here when you need me.")
+                        Text("안녕하세요!\n필요할 때 언제든 불러주세요.")
                             .font(T.bubble).foregroundStyle(P.ink)
-                            .padding(.vertical, 9).padding(.horizontal, 12)
-                            .floatingSurface(Capsule(), material: .regularMaterial)
+                            .multilineTextAlignment(.center)
+                            .padding(.vertical, 9).padding(.horizontal, 14)
+                            .floatingSurface(RoundedRectangle(cornerRadius: 14), material: .regularMaterial)
                             .fixedSize()
-                            .offset(x: 150, y: -6)
+                            .offset(x: 132, y: -8)
                     }
                 }
             }

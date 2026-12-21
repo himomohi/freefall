@@ -123,7 +123,7 @@ public final class BrainProcess {
         do {
             try p.run()
         } catch {
-            return .failed("Could not start the brain (\(cmd.executable)): \(error.localizedDescription)")
+            return .failed("브레인을 시작할 수 없습니다 (\(cmd.executable)): \(error.localizedDescription)")
         }
         process = p
         spec = providerSpec

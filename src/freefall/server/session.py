@@ -268,7 +268,7 @@ class Session:
         except Exception as exc:
             self.last_error = f"{type(exc).__name__}: {exc}"[:300]  # local only, for logs and benches
             await self.emit(
-                "error", code="audio", message="Cannot transcribe or start task"
+                "error", code="audio", message="음성을 텍스트로 변환하거나 작업을 시작할 수 없습니다"
             )
 
     async def receive(self, msg):
@@ -497,7 +497,7 @@ class Session:
                 await self.emit(
                     "error",
                     code=result.status,
-                    message="Task ended without verification",
+                    message="작업이 검증되지 않은 상태로 종료되었습니다",
                 )
         except TimeoutError:
             message = "Task exceeded its time limit"
@@ -506,7 +506,7 @@ class Session:
             await self.emit("error", code="timeout", message=message)
         except Exception:
             self.stopped.add(t.id)
-            await self.emit("error", code="task", message="Task failed")
+            await self.emit("error", code="task", message="작업 실행에 실패했습니다")
         self.tasks.done(t.id)
         self.current = None
         await self.publish_tasks()
@@ -514,11 +514,11 @@ class Session:
 
     # ------------------------------------------------------- instant commands
     INSTANT_ERRORS = {
-        "open_not_found": "no app or folder by that name",
-        "off_target_app": "this session only acts in its target app",
-        "stale_target": "the screen changed; try again",
-        "mode_unavailable": "that mode is not available",
-        "guide_mode": "Guide mode never acts; switch to Background or Drive to run it",
+        "open_not_found": "해당 이름의 앱이나 폴더를 찾을 수 없습니다 (no app or folder)",
+        "off_target_app": "이 세션은 지정된 대상 앱에서만 동작합니다",
+        "stale_target": "화면이 바뀌었습니다. 다시 시도해 주세요",
+        "mode_unavailable": "해당 모드는 사용할 수 없습니다",
+        "guide_mode": "Guide 모드에서는 실행하지 않습니다. Background 또는 Drive 모드로 전환해 주세요. (Guide mode never acts)",
     }
 
     def start_instant(self, text, intent, mode=None, decider=None):
@@ -547,7 +547,7 @@ class Session:
                 await self.fresh()
                 frame = self.ring.newest() or await self.ring.wait_first()
                 if frame is None:
-                    raise instant.InstantError("No screen frame yet: Freefall needs Screen Recording to act.")
+                    raise instant.InstantError("아직 화면 프레임이 없습니다. Freefall이 동작하려면 화면 기록(Screen Recording) 권한이 필요합니다.")
                 lines = instant.plan(intent, frame.width, frame.height, self.pointer_px(frame))
                 b = self.brain(decider=decider, model=NoModel())
                 await self.publish_tasks()
@@ -557,21 +557,21 @@ class Session:
             if failed or len(b.timings) < len(lines):
                 self.stopped.add(t.id)
                 why = failed[0].extra.get("error") if failed and failed[0].extra.get("error") else (
-                    "guide_mode" if failed and b.cfg.guide else "blocked by the safety gate" if failed else "stopped")
+                    "guide_mode" if failed and b.cfg.guide else "안전 검사에서 차단되었습니다" if failed else "중단됨")
                 why = self.INSTANT_ERRORS.get(why.split(":")[0], why)
-                await self.emit("error", code="instant", message=f"“{t.title[:80]}” did not run: {why}"[:300])
+                await self.emit("error", code="instant", message=f"“{t.title[:80]}” 실행되지 않았습니다 (did not run): {why}"[:300])
         except instant.InstantError as exc:
             self.stopped.add(t.id)
             self.tasks.note(str(exc), t.id)
             await self.emit("error", code="instant", message=str(exc))
         except TimeoutError:
-            message = "Task exceeded its time limit"
+            message = "작업 제한 시간을 초과했습니다"
             self.stopped.add(t.id)
             self.tasks.note(message, t.id)
             await self.emit("error", code="timeout", message=message)
         except Exception:
             self.stopped.add(t.id)
-            await self.emit("error", code="task", message="Task failed")
+            await self.emit("error", code="task", message="작업 실행에 실패했습니다")
         self.tasks.done(t.id)
         self.current = None
         await self.publish_tasks()
@@ -599,7 +599,7 @@ class Session:
             await agent.start()
         except Exception:
             await backend.close()
-            await self.emit("live.state", on=False, provider=backend.name, error="cannot start the live session")
+            await self.emit("live.state", on=False, provider=backend.name, error="라이브 세션을 시작할 수 없습니다")
             raise ValueError("live session failed to start")
         self.live = agent
         self.audio.clear()

@@ -53,7 +53,7 @@ struct ModeSegments: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(disabled ? "Turn on Allow Drive mode in Settings first" : m.note)
+                .help(disabled ? "먼저 설정에서 드라이브 모드 허용을 켜세요" : m.note)
                 .accessibilityLabel(m.title)
                 .accessibilityAddTraits(mode == m ? .isSelected : [])
             }
@@ -67,18 +67,18 @@ struct ModeSegments: View {
 extension InputMode {
     var title: String {
         switch self {
-        case .dryRun: return "Dry-run"
-        case .background: return "Background"
-        case .drive: return "Drive"
-        case .guide: return "Guide"
+        case .dryRun: return "드라이런"
+        case .background: return "백그라운드"
+        case .drive: return "드라이브"
+        case .guide: return "가이드"
         }
     }
     var note: String {
         switch self {
-        case .dryRun: return "Shows what it would do. Nothing is clicked."
-        case .background: return "Acts in your apps while you keep working. Your pointer stays put."
-        case .drive: return "Uses your real mouse and keyboard. Move to take over."
-        case .guide: return "Explains, points and draws. You do the clicking; it never acts."
+        case .dryRun: return "실행할 작업을 미리 보여줍니다. 실제로 클릭하지 않습니다."
+        case .background: return "작업하는 동안 앱에서 대신 실행합니다. 마우스 포인터는 움직이지 않습니다."
+        case .drive: return "실제 마우스와 키보드를 사용합니다. 마우스를 움직이면 제어권이 돌아옵니다."
+        case .guide: return "설명하고, 가리키고, 표시만 합니다. 클릭은 직접 하며 실행하지 않습니다."
         }
     }
 }
@@ -171,7 +171,7 @@ struct CanopySwitch: ToggleStyle {
                 .animation(Theme.Motion.snappy, value: configuration.isOn)
             }
             .buttonStyle(.plain)
-            .accessibilityValue(configuration.isOn ? "on" : "off")
+            .accessibilityValue(configuration.isOn ? "켬" : "끔")
         }
     }
 }
@@ -183,8 +183,8 @@ struct FormHeader: View {
 }
 
 func formatDuration(_ s: Double) -> String {
-    if s < 10 { return String(format: "%.1f s", s) }
-    if s < 60 { return String(format: "%.0f s", s) }
-    if s < 3600 { return String(format: "%.0f min", s / 60) }
-    return String(format: "%.0f h", s / 3600)
+    if s < 10 { return String(format: "%.1f초", s) }
+    if s < 60 { return String(format: "%.0f초", s) }
+    if s < 3600 { return String(format: "%.0f분", s / 60) }
+    return String(format: "%.0f시간", s / 3600)
 }

@@ -52,7 +52,7 @@ def _key_vendor(spec: str) -> str | None:
     """The vendor whose key a spec needs (None = no key needed)."""
     vendor, rest = split_spec(spec)
     if vendor in {"local", "heuristic", "none", "fake", "ollama", "lmstudio", "vllm", "openai-compatible",
-                  "chatgpt", "codex"}:
+                  "chatgpt", "codex", "pi"}:
         return None
     if vendor == "structured":
         return _key_vendor(rest)
@@ -208,7 +208,7 @@ KEY_ENV_FOR = {"openai": "OPENAI_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "ge
 # only the brain the app starts, as that process's environment.
 APP_ID = "ai.freefall.app"
 APP_PROVIDERS = {"openrouter": "openrouter", "openai": "openai", "anthropic": "anthropic", "gemini": "gemini",
-                 "local": "ollama", "demo": "fake"}
+                 "local": "ollama", "pi": "pi", "demo": "fake"}
 # Set by Freefall.app on the brain it starts: the key env var names it supplied
 # from the Keychain (names only, never values). Present = the app started us.
 APP_KEYS_ENV = "FREEFALL_APP_KEYS"
@@ -270,13 +270,13 @@ def selected_key_report(cfg: Config, app_provider: str | None, app_key_saved: bo
     return lines
 PERM_PANES = {
     "Screen Recording": ("Privacy_ScreenCapture", "Screen & System Audio Recording",
-                         "Freefall cannot see the screen, so the model gets no frames."),
+                         "화면을 볼 수 없어 모델에 프레임이 전달되지 않습니다."),
     "Accessibility": ("Privacy_Accessibility", "Accessibility",
-                      "Freefall cannot press buttons or type in live mode."),
+                      "라이브 모드에서 버튼을 누르거나 입력할 수 없습니다."),
     "Input Monitoring": ("Privacy_ListenEvent", "Input Monitoring",
-                         "Esc twice (the stop key) and stop-on-touch do not work."),
+                         "중지 키(Esc 두 번)와 사용자 입력 감지가 동작하지 않습니다."),
     "Post events": ("Privacy_Accessibility", "Accessibility",
-                    "live mode cannot post clicks or keys."),
+                    "라이브 모드에서 클릭이나 키 입력을 보낼 수 없습니다."),
 }
 
 
@@ -284,7 +284,7 @@ def _host_app() -> str:
     """Plain name of the app that owns this terminal's permissions."""
     term = os.environ.get("TERM_PROGRAM", "")
     return {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "vscode": "Visual Studio Code (or Cursor)",
-            "WezTerm": "WezTerm", "ghostty": "Ghostty", "WarpTerminal": "Warp"}.get(term, term or "your terminal app")
+            "WezTerm": "WezTerm", "ghostty": "Ghostty", "WarpTerminal": "Warp"}.get(term, term or "터미널 앱")
 
 
 def doctor_fixes(perms: list[tuple[str, str, str]], key_vendors: set[str], local_up: set[str], cfg: Config,
@@ -294,33 +294,34 @@ def doctor_fixes(perms: list[tuple[str, str, str]], key_vendors: set[str], local
     for name, status, _why in perms:
         if name == "Microphone":
             if status == "DENIED":
-                fixes.append(f"Microphone is blocked for {host_app}. Only needed for --voice. Turn it on in "
-                             "System Settings > Privacy & Security > Microphone, then restart the app.")
+                fixes.append(f"Microphone is blocked for {host_app} ({host_app}에서 마이크 권한이 차단되었습니다. "
+                             "--voice 사용 시에만 필요하며, 시스템 설정 > 개인정보 보호 및 보안 > 마이크에서 켠 뒤 앱을 다시 시작하세요).")
             continue
         if status == "ok" or name not in PERM_PANES:
             continue
         pane, label, effect = PERM_PANES[name]
-        fixes.append(f"{name} is off, so {effect} Open System Settings > Privacy & Security > {label}, turn on "
-                     f"{host_app}, then quit and reopen it. Shortcut: "
+        fixes.append(f"{name} is off ({effect}) — 시스템 설정 > 개인정보 보호 및 보안 > {label}에서 "
+                     f"turn on {host_app} 후 앱을 완전히 종료했다가 다시 여세요. 바로가기: "
                      f"open 'x-apple.systempreferences:com.apple.preference.security?{pane}'")
     vendor, _ = split_spec(cfg.provider)
     usable = bool(key_vendors) or bool(local_up)
     if not usable and sys.platform == "win32":
-        fixes.append("No model is reachable. Set $env:OPENROUTER_API_KEY in PowerShell or start Ollama. "
-                     "For an offline demo run freefall run --provider fake:demo --text hi")
+        fixes.append("No model is reachable (연결 가능한 모델이 없습니다). PowerShell에서 $env:OPENROUTER_API_KEY를 설정하거나 "
+                     "Ollama를 시작하거나 Pi CLI(--provider pi:)를 사용하세요. "
+                     "오프라인 데모: freefall run --provider fake:demo --text hi")
     elif not usable:
-        fixes.append("No model is reachable: no API key in the environment and no local server running. Pick one: "
-                     "export OPENROUTER_API_KEY=... (one key, many models), start Ollama (ollama serve), or "
-                     "use your ChatGPT plan: install the Codex CLI, run codex login, then --provider chatgpt:. "
-                     "Using the app instead? Paste the key in Freefall.app > Settings > Models; the app hands it "
-                     "only to the brain it starts, not to this terminal. To try it with no model at all: "
-                     "freefall run --provider fake:demo --text hi")
+        fixes.append("No model is reachable (연결 가능한 모델이 없습니다: 환경 변수에 API 키가 없고 실행 중인 로컬 서버도 없습니다). "
+                     "다음 중 하나를 선택하세요: export OPENROUTER_API_KEY=... (키 하나로 여러 모델 사용), "
+                     "Ollama 시작(ollama serve), ChatGPT 플랜(codex login 후 --provider chatgpt:), "
+                     "또는 Pi CLI(npm install -g @earendil-works/pi-coding-agent 후 --provider pi:). "
+                     "Freefall.app을 사용하는 경우 Settings > Models에 키를 붙여 넣으세요(앱이 시작한 브레인에만 전달됩니다). "
+                     "모델 없이 테스트: freefall run --provider fake:demo --text hi")
     elif not _vendor_has_key(cfg, cfg.provider):
         env = KEY_ENV_FOR.get(vendor, f"the {vendor} key")
         alt = next((DEFAULT_PING_MODELS[v] for v in DEFAULT_PING_MODELS if v in key_vendors), None)
-        hint = f", or use a model you have a key for: --provider {alt}" if alt else ""
-        fixes.append(f"The configured model {cfg.provider} needs {env}, which is not set. "
-                     f"Set {env} in your environment{hint}.")
+        hint = f", 또는 키가 있는 모델 사용: --provider {alt}" if alt else ""
+        fixes.append(f"설정된 모델 {cfg.provider}에 필요한 키가 없습니다 (needs {env}). "
+                     f"환경 변수에 {env}를 설정하세요{hint}.")
     return fixes
 
 
@@ -379,6 +380,39 @@ def chatgpt_plan_check(cfg: Config, find=None, status=None) -> tuple[str, str | 
     return line, fix
 
 
+def _pi_plan_state(cfg: Config, find=None, status=None) -> tuple[str, str, str | None]:
+    """(state, status line, fix or None) for the Pi CLI provider (`pi:`)."""
+    from .providers import pi
+
+    pi_bin = (find or pi.find_pi)(cfg)
+    selected = split_spec(cfg.provider)[0] == "pi"
+    if not pi_bin:
+        return (
+            "missing",
+            "Pi CLI를 찾을 수 없음 (선택 사항: provider pi: 로 Pi CLI 사용)",
+            pi.INSTALL_HINT if selected else None,
+        )
+    state, detail = (status or pi.pi_status)(pi_bin)
+    suffix = "; 선택됨" if selected else "; 사용: --provider pi:"
+    if state == "ready":
+        model = f" ({detail})" if detail else ""
+        return state, f"Pi CLI ({pi_bin}), 준비됨{model}{suffix}", None
+    if state == "no-model":
+        fix = f"Pi CLI가 선택되었지만 사용할 모델이 설정되지 않았습니다. {pi.SETUP_HINT}" if selected else None
+        return state, f"Pi CLI ({pi_bin}), 모델 미설정{suffix}", fix
+    if state == "installed":
+        ver = f" v{detail}" if detail else ""
+        return state, f"Pi CLI ({pi_bin}){ver}, 설치됨 (기본 모델 사용){suffix}", None
+    fix = f"Pi CLI가 선택되었지만 상태를 확인할 수 없습니다. {pi.SETUP_HINT}" if selected else None
+    return "unknown", f"Pi CLI ({pi_bin}), 상태 확인 불가{suffix}", fix
+
+
+def pi_plan_check(cfg: Config, find=None, status=None) -> tuple[str, str | None]:
+    """(status line, fix or None) for the Pi CLI provider (`pi:`)."""
+    _state, line, fix = _pi_plan_state(cfg, find=find, status=status)
+    return line, fix
+
+
 def _port_open(host: str, port: int) -> bool:
     import socket
 
@@ -389,63 +423,69 @@ def _port_open(host: str, port: int) -> bool:
 
 def cmd_doctor(args) -> int:
     cfg = _config_from_args(args)
-    print(f"freefall {__version__} doctor\n")
-    print("Permissions (granted to the app that runs this terminal):")
+    print(f"freefall {__version__} doctor (환경 진단)\n")
+    print("권한 (이 터미널을 실행하는 앱 기준):")
     perms = _perm_checks()
     for name, status, why in perms:
         print(f"  {name:<17} {status:<14} {why}")
     try:
         from .capture.displays import cursor_position, list_displays
 
-        print("\nDisplays:")
+        print("\n디스플레이:")
         unit = "px" if sys.platform == "win32" else "pt"
         for d in list_displays():
             main = " main" if d.is_main else ""
             print(f"  id {d.display_id}{main}: origin ({d.x:.0f},{d.y:.0f}) {d.width_pt:.0f}x{d.height_pt:.0f} {unit} @{d.scale:g}x")
         cx, cy = cursor_position()
-        print(f"  cursor at ({cx:.0f},{cy:.0f})")
+        print(f"  커서 위치: ({cx:.0f},{cy:.0f})")
     except Exception as exc:
-        print(f"\nDisplays: error {exc}")
-    print("\nProvider keys (env var names only, values never printed):")
+        print(f"\n디스플레이: 오류 {exc}")
+    print("\n제공자 키 (환경 변수 이름만 표시, 값은 출력하지 않음):")
     for vendor in ("openai", "anthropic", "gemini", "openrouter", "openai-compatible", "typesafe", "deepgram"):
         src = cfg.api_key_source(vendor)
-        status = f"found in ${src}" if src else "missing (" + " | ".join(cfg.key_envs.get(vendor, [])) + ")"
+        status = f"${src} 에서 찾음" if src else "없음 (" + " | ".join(cfg.key_envs.get(vendor, [])) + ")"
         print(f"  {vendor:<18} {status}")
-    print("\nLocal OpenAI-compatible servers:")
+    print("\n로컬 OpenAI 호환 서버:")
     local = asyncio.run(_local_servers(cfg))
     for vendor, status in local:
         print(f"  {vendor:<18} {status}")
-    print(f"\nConfigured: provider={cfg.provider} decider={cfg.decider} stt={cfg.stt}")
+    print(f"\n설정: provider={cfg.provider} decider={cfg.decider} stt={cfg.stt}")
     selection = (None, None) if sys.platform == "win32" else app_selection()
     for line in selected_key_report(cfg, *selection):
         print(line)
     brain_up = _port_open("127.0.0.1", 8765)
-    how = "start with freefall serve" if sys.platform == "win32" else "Freefall.app starts one by itself; by hand: freefall serve"
-    print("Brain on 127.0.0.1:8765: " + ("running" if brain_up else f"not running ({how})"))
+    how = "freefall serve 로 시작" if sys.platform == "win32" else "Freefall.app이 자동 실행하며, 직접 실행: freefall serve"
+    print("브레인 (127.0.0.1:8765): " + ("실행 중" if brain_up else f"실행 중이 아님 ({how})"))
     if args.ping:
-        print("\nPing (tiny text request, a fraction of a cent each):")
+        print("\n핑 테스트 (아주 작은 텍스트 요청):")
         specs = args.ping_spec or [s for v, s in DEFAULT_PING_MODELS.items() if cfg.api_key(v)]
         for spec in specs:
             print(f"  {spec:<40} {asyncio.run(_ping(spec, cfg))}")
     point_line, point_fix = pointer_check(cfg)
-    print(f"Pointer lane: {point_line}")
+    print(f"포인터 레인: {point_line}")
     plan_line, plan_fix = chatgpt_plan_check(cfg)
-    print(f"ChatGPT plan: {plan_line}")
+    print(f"ChatGPT 플랜: {plan_line}")
+    pi_state, pi_line, pi_fix = _pi_plan_state(cfg)
+    print(f"Pi CLI: {pi_line}")
     keys = {v for v in KEY_ENV_FOR if cfg.api_key(v)}
     up = {v for v, s in local if s.startswith("reachable")}
     if "signed in with ChatGPT" in plan_line:
         up.add("chatgpt")  # the user's ChatGPT plan is a usable model with no key
+    if pi_state in ("ready", "installed"):
+        up.add("pi")  # installed Pi CLI is a usable model with no Freefall API key
     fixes = doctor_fixes(perms, keys, up, cfg, _host_app())
     if point_fix:
         fixes.append(point_fix)
     if plan_fix:
         fixes.append(plan_fix)
+    if pi_fix:
+        fixes.append(pi_fix)
     for note in doctor_notes(cfg):
-        print(f"\nNote: {note}")
+        print(f"\n참고: {note}")
     if not fixes:
-        print("\nAll good. Try a safe dry run: freefall run --text \"open the Downloads folder\"")
+        print('\n모두 정상입니다. 안전한 드라이런을 실행해 보세요: freefall run --text "다운로드 폴더 열어줘"')
     else:
-        print(f"\nTo fix ({len(fixes)}):")
+        print(f"\n수정 필요 ({len(fixes)}):")
         for i, fix in enumerate(fixes, 1):
             print(f"  {i}. {fix}")
     return 0
@@ -773,79 +813,79 @@ def cmd_bench(args) -> int:
 
 # ------------------------------------------------------------------------ main
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="freefall", description="Voice-and-screen computer-use agent for macOS and Windows")
+    p = argparse.ArgumentParser(prog="freefall", description="macOS 및 Windows용 음성·화면 컴퓨터 제어 에이전트")
     p.add_argument("--version", action="version", version=f"freefall {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def common(sp):
-        sp.add_argument("--config", help="TOML config path")
+        sp.add_argument("--config", help="TOML 설정 파일 경로")
         sp.add_argument("--key-env", action="append", metavar="VENDOR=ENV",
-                        help="read VENDOR's key from env var ENV (e.g. anthropic=MY_CLAUDE_KEY)")
-        sp.add_argument("--display", type=int, help="0 = display under cursor (default), N = Nth display")
-        sp.add_argument("--exclude-app", action="append", metavar="BUNDLE_ID", help="hide an app from capture (macOS only)")
+                        help="VENDOR 키를 읽을 환경 변수 이름 (예: anthropic=MY_CLAUDE_KEY)")
+        sp.add_argument("--display", type=int, help="0 = 커서가 있는 디스플레이(기본값), N = N번째 디스플레이")
+        sp.add_argument("--exclude-app", action="append", metavar="BUNDLE_ID", help="캡처에서 제외할 앱 (macOS 전용)")
         sp.add_argument("--capture-backend", default="auto", choices=["auto", "sck", "mss"])
 
-    r = sub.add_parser("run", help="run the agent loop")
+    r = sub.add_parser("run", help="에이전트 루프 실행")
     common(r)
-    r.add_argument("--provider", help="vendor:model, e.g. openrouter:google/gemini-3.1-flash-lite")
+    r.add_argument("--provider", help="vendor:model 형식 (예: openrouter:google/gemini-3.1-flash-lite, pi:)")
     r.add_argument("--decider", help="local | openai:gpt-6-luna | structured:<provider> | jev")
-    r.add_argument("--text", help="task text")
-    r.add_argument("--voice", action="store_true", help="listen on the microphone")
-    r.add_argument("--voice-file", help="use a 16-bit WAV file as the microphone")
-    r.add_argument("--stt", help="speech-to-text spec, e.g. openai:gpt-4o-mini-transcribe")
+    r.add_argument("--text", help="작업 지시 텍스트")
+    r.add_argument("--voice", action="store_true", help="마이크 입력 듣기")
+    r.add_argument("--voice-file", help="마이크 대신 사용할 16비트 WAV 파일")
+    r.add_argument("--stt", help="음성 인식(STT) 지정 (예: openai:gpt-4o-mini-transcribe)")
     mode = r.add_mutually_exclusive_group()
-    mode.add_argument("--dry-run", action="store_true", default=True, help="print commands, inject nothing (default)")
-    mode.add_argument("--live", action="store_true", help="inject real input")
-    r.add_argument("--yes-live", action="store_true", help="skip the interactive live-mode confirmation")
+    mode.add_argument("--dry-run", action="store_true", default=True, help="명령을 출력만 하고 실제 입력하지 않음(기본값)")
+    mode.add_argument("--live", action="store_true", help="실제 마우스·키보드 입력 실행")
+    r.add_argument("--yes-live", action="store_true", help="라이브 모드 대화형 확인 생략")
     r.add_argument("--max-turns", type=int)
     r.add_argument("--fps", type=float)
     r.add_argument("--runs-dir")
-    r.add_argument("--no-tap", action="store_true", help="disable the input monitor (dry-run only on Windows)")
+    r.add_argument("--no-tap", action="store_true", help="입력 모니터 비활성화 (Windows는 드라이런 전용)")
     r.add_argument("--no-confirm", action="store_true",
-                   help="never ask before sending, deleting, paying or entering credentials")
-    r.add_argument("--quiet", action="store_true", help="hide mapped OS events")
+                   help="전송·삭제·결제·자격 증명 입력 전 확인 묻지 않기")
+    r.add_argument("--quiet", action="store_true", help="매핑된 OS 이벤트 숨기기")
     r.set_defaults(func=cmd_run)
 
-    d = sub.add_parser("doctor", help="check permissions, keys and providers")
+    d = sub.add_parser("doctor", help="권한, API 키, 제공자 및 Pi CLI 상태 진단")
     common(d)
-    d.add_argument("--ping", action="store_true", help="send a tiny request to each provider with a key")
-    d.add_argument("--ping-spec", action="append", help="provider spec to ping (repeatable)")
+    d.add_argument("--ping", action="store_true", help="키가 설정된 제공자마다 짧은 요청으로 응답 확인")
+    d.add_argument("--ping-spec", action="append", help="핑을 보낼 제공자 지정(반복 가능)")
     d.set_defaults(func=cmd_doctor)
 
-    rp = sub.add_parser("replay", help="print a recorded run (JSONL) with its timing table")
-    rp.add_argument("run", nargs="?", default="runs", help="run file or runs/ directory (latest)")
+    rp = sub.add_parser("replay", help="기록된 실행(JSONL)과 타이밍 표 출력")
+    rp.add_argument("run", nargs="?", default="runs", help="실행 로그 파일 또는 runs/ 디렉터리(최신)")
     rp.set_defaults(func=cmd_replay)
 
-    b = sub.add_parser("bench", help="measure capture and provider latency, or Live mode vs the planner (bench live)")
+    b = sub.add_parser("bench", help="캡처·제공자 지연 측정 또는 Live 모드 대 플래너 비교(bench live)")
     common(b)
     b.add_argument("target", nargs="?", default="capture", choices=["capture", "live"])
     b.add_argument("-n", type=int, default=10)
-    b.add_argument("--provider", help="also ping this provider")
+    b.add_argument("--provider", help="함께 핑을 측정할 제공자")
     b.add_argument("--provider-n", type=int, default=3)
-    lb = b.add_argument_group("bench live (FixtureApp, background mode, scripted WAV request)")
+    lb = b.add_argument_group("bench live (FixtureApp, 백그라운드 모드, 스크립트 WAV 요청)")
     lb.add_argument("--runs", type=int, default=10)
-    lb.add_argument("--modes", default="live,planner", help="comma list: live, planner")
+    lb.add_argument("--modes", default="live,planner", help="쉼표로 구분된 목록: live, planner")
     lb.add_argument("--live-provider", default="gemini-live:gemini-4-live")
-    lb.add_argument("--planner", default="gemini-computer-use:gemini-3.5-flash-lite", help="provider for the planner loop")
-    lb.add_argument("--decider", help="decider for the safety gate and check (default from config)")
-    lb.add_argument("--stt", help="speech-to-text for the planner path")
-    lb.add_argument("--freefall", help="path to the native client (default app/build/freefall-client)")
-    lb.add_argument("--fixture", help="path to FixtureApp.app (default app/build/FixtureApp.app)")
-    lb.add_argument("--wav", help="request WAV (16-bit mono); default: generated with `say`")
-    lb.add_argument("--timeout", type=float, default=40.0, help="seconds per run")
-    lb.add_argument("--pause", type=float, default=2.0, help="seconds between runs")
-    lb.add_argument("--out-dir", help="logs and results.json (default: a temp dir)")
-    lb.add_argument("--json", help="also copy results.json here")
+    lb.add_argument("--planner", default="gemini-computer-use:gemini-3.5-flash-lite", help="플래너 루프용 제공자")
+    lb.add_argument("--decider", help="안전 게이트 및 확인용 판단기(기본값: 설정 파일)")
+    lb.add_argument("--stt", help="플래너 경로용 음성 인식(STT)")
+    lb.add_argument("--freefall", help="네이티브 클라이언트 경로 (기본값: app/build/freefall-client)")
+    lb.add_argument("--fixture", help="FixtureApp.app 경로 (기본값: app/build/FixtureApp.app)")
+    lb.add_argument("--wav", help="요청 WAV(16비트 모노); 기본값: `say`로 생성")
+    lb.add_argument("--timeout", type=float, default=40.0, help="실행당 제한 시간(초)")
+    lb.add_argument("--pause", type=float, default=2.0, help="실행 간 대기 시간(초)")
+    lb.add_argument("--out-dir", help="로그 및 results.json 경로(기본값: 임시 디렉터리)")
+    lb.add_argument("--json", help="results.json을 추가로 복사할 경로")
     b.set_defaults(func=cmd_bench)
-    serve = sub.add_parser("serve", help="listen for v1 app sessions")
+    serve = sub.add_parser("serve", help="v1 앱 세션용 브레인 서버 실행")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
     for key in ("provider", "decider", "stt", "config"):
         serve.add_argument("--" + key)
-    serve.add_argument("--runs-dir", help="write a JSONL timing log per app session here (local only)")
-    serve.add_argument("--pointer", help="pointer lane for `point` lines: dexter or dexter:ws://host:port/ws")
+    serve.add_argument("--runs-dir", help="앱 세션별 JSONL 타이밍 로그 저장 경로(로컬 전용)")
+    serve.add_argument("--pointer", help="`point` 명령용 포인터 레인: dexter 또는 dexter:ws://host:port/ws")
     serve.set_defaults(func=cmd_serve)
-    mcp = sub.add_parser("mcp", help="expose local brain tools over stdio or HTTP")
+    mcp = sub.add_parser("mcp", help="로컬 브레인 도구를 stdio 또는 HTTP MCP로 노출")
     mcp.add_argument("--http", metavar="127.0.0.1:8766")
     mcp.set_defaults(func=cmd_mcp)
     return p
@@ -910,21 +950,21 @@ def cmd_serve(args):
         from .point import PointerError, pointer_url
 
         try:
-            print(f"pointer lane: {cfg.pointer} at {pointer_url(cfg.pointer, cfg)} "
-                  "(used only by clients with a target app)", flush=True)
+            print(f"포인터 레인: {cfg.pointer} ({pointer_url(cfg.pointer, cfg)}) "
+                  "(대상 앱이 있는 클라이언트에서만 사용)", flush=True)
         except PointerError as exc:
-            print(f"error: {exc}", file=sys.stderr)
+            print(f"오류: {exc}", file=sys.stderr)
             return 2
     print(f"brain listening on ws://{args.host}:{args.port}/v1/session "
-          f"(provider={cfg.provider} decider={cfg.decider})", flush=True)
+          f"(브레인 대기 중, provider={cfg.provider} decider={cfg.decider})", flush=True)
     try:
         asyncio.run(serve(args.host, args.port, cfg))
     except OSError as exc:
         # 48 on macOS, 98 on Linux; Windows sockets report WSAEADDRINUSE (10048).
         if exc.errno in (errno.EADDRINUSE, getattr(errno, "WSAEADDRINUSE", None)):
             check = f"netstat -ano | findstr :{args.port}" if sys.platform == "win32" else f"lsof -i :{args.port}"
-            print(f"error: port {args.port} is already in use. Another brain may be running "
-                  f"(check with: {check}), or pass --port.", file=sys.stderr)
+            print(f"오류: port {args.port} is already in use — 포트 {args.port}이(가) 이미 사용 중입니다. "
+                  f"다른 브레인이 실행 중일 수 있습니다 (확인: {check}) 또는 --port를 지정하세요.", file=sys.stderr)
             return 2
         raise
     except KeyboardInterrupt:

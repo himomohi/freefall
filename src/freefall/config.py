@@ -59,12 +59,12 @@ CONFIG_PATHS = [
 ]
 # A config file in the working directory can ride along with a cloned repo.
 # It may not reroute API traffic or screen frames, pick which env vars are
-# read as keys, weaken the safety check, or choose a program to run (codex_bin).
+# read as keys, weaken the safety check, or choose a program to run (codex_bin, pi_bin).
 # The user config and an explicit --config path keep full trust; environment
 # variables still apply.
 CWD_CONFIG_UNTRUSTED = frozenset({
     "base_urls", "keys", "key_envs", "decider", "risk_check", "risk_threshold", "risk_timeout_s",
-    "pointer", "dexter_url", "dexter_allow_cleartext", "codex_bin",
+    "pointer", "dexter_url", "dexter_allow_cleartext", "codex_bin", "pi_bin",
 })
 
 
@@ -166,6 +166,13 @@ class Config:
     # installed or downloaded by Freefall, and never set by ./freefall.toml.
     codex_bin: str = ""
     codex_effort: str = "low"  # reasoning effort per planner turn; "" = the model's default
+
+    # Pi coding agent (provider "pi:"): runs the user's own Pi CLI in RPC mode.
+    # "" = find a trusted `pi` in the usual install folders, then absolute PATH
+    # folders; else an absolute path. Never installed or downloaded by Freefall,
+    # and never set by ./freefall.toml.
+    pi_bin: str = ""
+    pi_thinking: str = "low"  # "", "off", "minimal", "low", "medium", "high", "xhigh", "max"
 
     # storage
     runs_dir: str = "runs"

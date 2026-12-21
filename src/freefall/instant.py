@@ -50,6 +50,64 @@ _REPEAT = re.compile(
     re.I,
 )
 
+# Korean instant commands (matched after English grammar, never corrupting quoted text).
+_KO_POLITE_LEAD = re.compile(r"^(?:(?:프리폴|헤이\s*프리폴|제발|좀)[,\s]+)+")
+_KO_POLITE_TAIL = re.compile(
+    r"(?:\s*(?:해\s*줘|해\s*주세요|줘|주세요)|\s+해|(?<=(?:실행|입력|클릭|확대|축소|이동))해|(?<=스크롤)해)$"
+)
+_KO_TASKY = re.compile(r"(?:그리고|하고|해서|다음에|한\s*다음|후에|열고|누르고|에게|한테)|[,;?]")
+_KO_TYPE_QUOTED_POST = re.compile(r'^("[^"]*"|\'[^\']*\'|“[^”]*”)\s*입력$')
+_KO_TYPE_PREFIX = re.compile(r"^입력\s+(.+)$")
+_KO_SCROLL_DIR_VERB = re.compile(
+    r"^(?:(?P<amt1>조금|살짝|약간|많이)\s+)?(?P<dir>아래로?|밑으로?|위로?)\s+"
+    r"(?:(?P<amt2>조금|살짝|약간|많이)\s+)?스크롤(?:\s+(?:(?P<num>\d{1,3})(?:\s*(?:번|줄|칸))?|(?P<amt3>조금|살짝|약간|많이)))?$"
+)
+_KO_SCROLL_VERB_DIR = re.compile(
+    r"^스크롤\s+(?P<dir>아래로?|밑으로?|다운|위로?|업)"
+    r"(?:\s+(?:(?P<num>\d{1,3})(?:\s*(?:번|줄|칸))?|(?P<amt>조금|살짝|약간|많이)))?$"
+)
+_KO_SCROLL_MOVE = re.compile(
+    r"^(?:(?P<amt>조금|살짝|약간|많이)|(?P<dir>아래로|밑으로|위로)|스크롤)\s*(?P<mv>내려|올려)$"
+)
+_KO_TAB = re.compile(r"^(?P<dir>다음|이전|앞)\s*탭(?:으로(?:\s*이동)?)?$")
+_KO_ZOOM = re.compile(r"^(?P<in>(?:화면\s*)?확대|줌\s*인)$|^(?P<out>(?:화면\s*)?축소|줌\s*아웃)$")
+_KO_CLICK = re.compile(
+    r"^(?:여기\s+)?(?:(?P<double>더블\s*클릭|두\s*번\s*클릭)|(?P<right>우\s*클릭|오른쪽\s*클릭)|(?P<left>클릭))$"
+)
+_KO_REPEAT = re.compile(r"^(?:(?P<full>다시|한\s*번\s*더|계속|더\s*스크롤)|(?P<half>(?:조금|살짝|약간)\s*더(?:\s*스크롤)?))$")
+_KO_PRESS = re.compile(r"^(?P<chord>.+?)(?:\s*키)?(?:을|를)?\s*눌러$")
+_KO_OPEN_PREFIX = re.compile(r"^열기\s+(.+)$")
+_KO_OPEN_SUFFIX = re.compile(r"^(.+?)(?:을|를)?\s+(?:열어|실행)$")
+_KO_KEYS = {
+    "엔터": "return",
+    "리턴": "return",
+    "이스케이프": "escape",
+    "이에스씨": "escape",
+    "스페이스": "space",
+    "스페이스바": "space",
+    "탭": "tab",
+    "백스페이스": "backspace",
+    "커맨드": "cmd",
+    "컨트롤": "control",
+    "옵션": "option",
+    "시프트": "shift",
+}
+_KO_OPEN_NAMES = {
+    "사파리": "Safari",
+    "파인더": "Finder",
+    "터미널": "Terminal",
+    "메모": "Notes",
+    "시스템 설정": "System Settings",
+    "다운로드": "Downloads",
+    "바탕화면": "Desktop",
+    "데스크톱": "Desktop",
+    "문서": "Documents",
+}
+_OPEN_GENERIC = {
+    "tab", "window", "it", "this", "that", "up", "a new tab", "new tab",
+    "탭", "새 탭", "창", "새 창", "이거", "그거", "저거", "이것", "그것", "저것",
+}
+
 
 class InstantError(ValueError):
     """A matched command that cannot run here; the message is for the user."""
@@ -72,6 +130,137 @@ def _clean(text: str) -> str:
     s = _POLITE.sub("", s)
     s = re.sub(r"\s+please$", "", s, flags=re.I)
     return s.rstrip(" .!").strip()
+
+
+def _clean_ko(text: str) -> str:
+    s = text.strip().replace("’", "'")
+    s = _KO_POLITE_LEAD.sub("", s).strip()
+    s = s.rstrip(" .!").strip()
+    if s and s[-1] not in "\"'”":
+        s = _KO_POLITE_TAIL.sub("", s).strip()
+    return s
+
+
+def _ko_notches(num: str | None, amt: str | None) -> int | None:
+    if num:
+        n = int(num)
+        return n if 1 <= n <= MAX_NOTCHES else None
+    if amt == "많이":
+        return 8
+    if amt in ("조금", "살짝", "약간"):
+        return 1
+    return DEFAULT_NOTCHES
+
+
+def _match_ko(text: str, *, last_scroll: tuple[float, int, int] | None = None, now: float | None = None) -> Intent | None:
+    s = _clean_ko(text)
+    if not s:
+        return None
+
+    # Quoted type is checked before _KO_TASKY so commas/questions inside quotes are preserved.
+    m = _KO_TYPE_QUOTED_POST.match(s)
+    if m:
+        body = _quoted(m.group(1))
+        if body and len(body) <= MAX_TYPE_CHARS and "\n" not in body and body.isprintable():
+            return Intent("type", text=body)
+        return None
+
+    m = _KO_TYPE_PREFIX.match(s)
+    if m:
+        rest = m.group(1).strip()
+        q = _quoted(rest)
+        if q is not None:
+            body = q
+        else:
+            body = rest
+            if _ARTICLE.match(body) or _TASKY.search(body) or _KO_TASKY.search(body):
+                return None
+        if body and len(body) <= MAX_TYPE_CHARS and "\n" not in body and body.isprintable():
+            return Intent("type", text=body)
+        return None
+
+    if _KO_TASKY.search(s):
+        return None
+
+    m = _KO_SCROLL_DIR_VERB.match(s)
+    if m:
+        sign = -1 if m.group("dir").startswith("위") else 1
+        notches = _ko_notches(m.group("num"), m.group("amt1") or m.group("amt2") or m.group("amt3"))
+        if notches is None:
+            return None
+        return Intent("scroll", dy=sign * notches * NOTCH_PX)
+
+    m = _KO_SCROLL_VERB_DIR.match(s)
+    if m:
+        d = m.group("dir")
+        sign = -1 if (d.startswith("위") or d == "업") else 1
+        notches = _ko_notches(m.group("num"), m.group("amt"))
+        if notches is None:
+            return None
+        return Intent("scroll", dy=sign * notches * NOTCH_PX)
+
+    m = _KO_SCROLL_MOVE.match(s)
+    if m:
+        sign = 1 if m.group("mv") == "내려" else -1
+        d = m.group("dir")
+        if d and ((d.startswith("위") and sign > 0) or (not d.startswith("위") and sign < 0)):
+            return None
+        notches = _ko_notches(None, m.group("amt"))
+        return Intent("scroll", dy=sign * notches * NOTCH_PX)
+
+    m = _KO_TAB.match(s)
+    if m:
+        keys = ("control", "tab") if m.group("dir") == "다음" else ("control", "shift", "tab")
+        return Intent("press", keys=keys)
+
+    m = _KO_ZOOM.match(s)
+    if m:
+        return Intent("press", keys=("cmd", "=") if m.group("in") else ("cmd", "-"))
+
+    m = _KO_CLICK.match(s)
+    if m:
+        if m.group("double"):
+            return Intent("click", count=2)
+        if m.group("right"):
+            return Intent("click", button="right")
+        return Intent("click")
+
+    m = _KO_REPEAT.match(s)
+    if m and last_scroll is not None and now is not None:
+        t, dx, dy = last_scroll
+        if 0 <= now - t <= REPEAT_WINDOW_S and (dx or dy):
+            return Intent("repeat", dx=dx, dy=dy, scale=0.5 if m.group("half") else 1.0)
+
+    m = _KO_PRESS.match(s)
+    if m:
+        chord = m.group("chord").strip()
+        words = chord.replace("+", " ").split()
+        if not words or len(words) > 5:
+            return None
+        mapped = [_KO_KEYS.get(w, w) for w in words]
+        keys = parse_combo("+".join(mapped))
+        if keys is None:
+            return None
+        return Intent("press", keys=tuple(keys))
+
+    m = _KO_OPEN_PREFIX.match(s) or _KO_OPEN_SUFFIX.match(s)
+    if m:
+        name = re.sub(r"\s+(?:앱|애플리케이션|폴더|app|application|folder)$", "", m.group(1).strip(), flags=re.I).strip()
+        name = _KO_OPEN_NAMES.get(name, name)
+        if (
+            not name
+            or len(name) > MAX_OPEN_CHARS
+            or len(name.split()) > 4
+            or not _OPEN_NAME.match(name)
+            or _ARTICLE.match(name)
+            or _TASKY.search(name)
+            or _KO_TASKY.search(name)
+            or name.lower() in _OPEN_GENERIC
+        ):
+            return None
+        return Intent("open", text=name)
+
+    return None
 
 
 def _quoted(s: str) -> str | None:
@@ -176,7 +365,7 @@ def match(text: str, *, last_scroll: tuple[float, int, int] | None = None, now: 
         t, dx, dy = last_scroll
         if 0 <= now - t <= REPEAT_WINDOW_S and (dx or dy):
             return Intent("repeat", dx=dx, dy=dy, scale=0.5 if m.group(2) else 1.0)
-    return None
+    return _match_ko(text, last_scroll=last_scroll, now=now)
 
 
 def _scaled(v: int, k: float) -> int:
@@ -195,7 +384,7 @@ def plan(intent: Intent, width: int, height: int, pointer: tuple[int, int] | Non
     needs the pointer.
     """
     if width <= 0 or height <= 0:
-        raise InstantError("no screen frame yet")
+        raise InstantError("아직 화면 프레임이 없습니다.")
     if pointer is not None and not (0 <= pointer[0] < width and 0 <= pointer[1] < height):
         pointer = None
     x, y = pointer if pointer is not None else (width // 2, height // 2)
@@ -212,12 +401,12 @@ def plan(intent: Intent, width: int, height: int, pointer: tuple[int, int] | Non
         return ["open " + quote(intent.text)]
     if k == "click":
         if pointer is None:
-            raise InstantError("Point at what to click, then hold the talk keys and say “click”: "
-                               "the pointer is not over the screen Freefall sees.")
+            raise InstantError("클릭할 곳에 포인터(pointer)를 올린 뒤 말하기 키를 누르고 “클릭”이라고 말해 주세요: "
+                               "포인터가 Freefall이 보는 화면 밖에 있습니다.")
         if intent.count == 2:
             return [f"double {x} {y}"]
         return [f"click {x} {y}" + (" right" if intent.button == "right" else "")]
-    raise InstantError(f"unknown instant command {k!r}")
+    raise InstantError(f"알 수 없는 즉시 명령입니다: {k!r}")
 
 
 def pointer_in_frame(gx: float, gy: float, frame, displays: dict) -> tuple[int, int] | None:

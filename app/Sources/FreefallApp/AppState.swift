@@ -171,6 +171,8 @@ final class AppState: ObservableObject {
     @Published var brainNote: String?
     /// "Use my ChatGPT plan": is the user's Codex CLI there and signed in (category only).
     @Published var chatgptSignIn: ChatGPTPlan.SignIn = .unchecked
+    /// "Pi CLI 사용": is the user's Pi CLI there and ready (category/model only).
+    @Published var piStatus: PiPlan.Status = .unchecked
     /// The first-run dry run: nil = not run, else what happened.
     @Published var demo: DemoState = .idle
 
@@ -321,7 +323,7 @@ final class AppState: ObservableObject {
     var missingKey: String? {
         let p = BrainLaunch.provider(named: provider)
         guard let account = p.keyAccount, !KeychainStore.has(account: account) else { return nil }
-        return "\(p.name) needs a key. Paste it in Settings > Models."
+        return "\(p.displayName) API 키가 필요합니다. 설정 > 모델에서 붙여넣으세요."
     }
 
     var current: TaskRecord? { tasks.first { $0.state == "active" } }
@@ -345,7 +347,7 @@ final class AppState: ObservableObject {
             return
         }
         guard let url = BrainLaunch.sessionURL(brainURL) else {
-            let why = "Enter a valid ws:// or wss:// address in Settings > Brain."
+            let why = "설정 > 모델의 브레인 항목에서 올바른 ws:// 또는 wss:// 주소를 입력하세요."
             status = .unreachable(why)
             brainNote = why
             failPending(why)
@@ -357,7 +359,7 @@ final class AppState: ObservableObject {
             openSession(at: url)
             return
         }
-        brainNote = brain.running ? nil : "Starting the brain"
+        brainNote = brain.running ? nil : "브레인 시작 중"
         let accounts = keyAccountsForBrain
         brain.ensure(brainURL: url.absoluteString, providerSpec: providerSpec, keys: { KeychainStore.keys(for: accounts) }) { [weak self] outcome in
             // A newer connect() owns the session now; this completion is stale.
@@ -469,7 +471,7 @@ final class AppState: ObservableObject {
     /// the picked model, or the scripted Demo model when no key is set.
     func runDemo() {
         if let missing = missingKey {
-            demo = .failed(missing + " Or go back and pick the Demo model.")
+            demo = .failed(missing + " 또는 이전 단계로 돌아가 데모 모델을 선택하세요.")
             return
         }
         demo = .running
@@ -477,15 +479,15 @@ final class AppState: ObservableObject {
         demoSaid = ""
         demoTaskID = nil
         forcedMode = .dryRun
-        pendingText = ["Find the most obvious button on screen and say what it does. Dry run: do not change anything."]
+        pendingText = ["화면에서 가장 눈에 띄는 버튼을 찾아 어떤 기능을 하는지 설명해 주세요. 드라이런 모드이므로 아무것도 변경하지 마세요."]
         connect()
     }
 
     /// The first value moment, before any key: an instant command in a dry
-    /// run. The brain matches "scroll down" before any model call, so it
+    /// run. The brain matches "아래로 스크롤" before any model call, so it
     /// works with no model key and makes no network call.
     var demoInstant = false
-    static let instantDemoText = "scroll down"
+    static let instantDemoText = "아래로 스크롤"
 
     func runInstantDemo() {
         demo = .running
@@ -505,7 +507,7 @@ final class AppState: ObservableObject {
         let key = TaskBook.run(session: brainSession, task: t.task_id)
         let planned = tasks.first { $0.run == key }?.steps.count ?? 0
         demo = t.state == "done" ? .done(planned: planned, said: demoSaid)
-            : .failed(t.notes?.last ?? "The dry run stopped before it finished.")
+            : .failed(t.notes?.last ?? "드라이런이 완료되기 전에 중지되었습니다.")
         forcedMode = nil
         connect()
     }
@@ -538,11 +540,11 @@ final class AppState: ObservableObject {
             self.session?.sendAudio(c, seq: self.audioSeq)
         }
         do { try mic.start() } catch {
-            overlay.model.showError("Microphone unavailable")
+            overlay.model.showError("마이크를 사용할 수 없습니다")
             return
         }
         live = true
-        liveDetail = "Starting"
+        liveDetail = "시작 중"
         if let session, status == .connected { session.startLive(provider: LiveProviders.forApp(liveProvider)) } else if status != .connecting { connect() }
         overlay.model.set(state: .listening)
     }
@@ -575,7 +577,7 @@ final class AppState: ObservableObject {
             listening = true
             overlay.model.set(state: .listening)
         } catch {
-            overlay.model.showError("Microphone unavailable")
+            overlay.model.showError("마이크를 사용할 수 없습니다")
         }
     }
 
@@ -614,30 +616,30 @@ final class AppState: ObservableObject {
 }
 
 extension Step {
-    /// Plain words for a command line ("click 712 116" -> "Clicked").
+    /// Plain words for a command line ("click 712 116" -> "클릭").
     static func words(for line: String) -> String {
         guard let c = CommandParser.parse(line)?.command else { return line }
         switch c {
-        case .type(let t): return "Typed \"\(t)\""
-        case .click: return "Clicked"
-        case .double: return "Double-clicked"
-        case .press(let k): return "Pressed \(k.joined(separator: "+"))"
-        case .scroll: return "Scrolled"
-        case .drag: return "Dragged"
-        case .move: return "Moved"
-        case .wait(let ms): return "Waited \(ms) ms"
-        case .say(let t): return "Said \"\(t)\""
-        case .done(let t): return t.isEmpty ? "Done" : t
-        case .inspect: return "Looked closer"
-        case .pressElement: return "Pressed"
-        case .typeElement(_, let t): return "Typed \"\(t)\""
-        case .focusElement: return "Focused"
-        case .open(let name): return "Opened \(name)"
-        case .pointAt(_, _, let l), .pointElement(_, let l): return l.isEmpty ? "Pointed" : "Pointed at \"\(l)\""
-        case .circle: return "Circled"
-        case .arrow: return "Drew an arrow"
-        case .highlight: return "Highlighted"
-        case .clearInk: return "Cleared the drawings"
+        case .type(let t): return "\"\(t)\" 입력"
+        case .click: return "클릭"
+        case .double: return "더블 클릭"
+        case .press(let k): return "\(k.joined(separator: "+")) 누름"
+        case .scroll: return "스크롤"
+        case .drag: return "드래그"
+        case .move: return "이동"
+        case .wait(let ms): return "\(ms)ms 대기"
+        case .say(let t): return "\"\(t)\" 말함"
+        case .done(let t): return t.isEmpty ? "완료" : t
+        case .inspect: return "화면 자세히 보기"
+        case .pressElement: return "누름"
+        case .typeElement(_, let t): return "\"\(t)\" 입력"
+        case .focusElement: return "포커스 이동"
+        case .open(let name): return "\(name) 열기"
+        case .pointAt(_, _, let l), .pointElement(_, let l): return l.isEmpty ? "가리킴" : "\"\(l)\" 가리킴"
+        case .circle: return "동그라미 표시"
+        case .arrow: return "화살표 표시"
+        case .highlight: return "강조 표시"
+        case .clearInk: return "그리기 지우기"
         default: return line
         }
     }

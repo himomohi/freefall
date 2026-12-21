@@ -13,7 +13,7 @@ public enum ChatGPTPlan {
 
     /// The one line shown next to the option.
     public static let explainer =
-        "Plans with your ChatGPT plan through the Codex CLI you signed in with. No API key; Freefall only runs the CLI and never reads your Codex sign-in."
+        "로그인한 Codex CLI를 통해 ChatGPT 플랜으로 화면을 이해합니다. 별도 API 키가 필요 없으며, Freefall은 CLI만 실행하고 Codex 로그인 정보 파일은 절대 읽지 않습니다."
 
     public enum SignIn: Equatable, Sendable {
         case unchecked, missing, chatgpt, apiKey, signedOut, unknown
@@ -21,12 +21,12 @@ public enum ChatGPTPlan {
         /// One plain sentence for Settings and onboarding.
         public var summary: String {
             switch self {
-            case .unchecked: return "Checking for the Codex CLI"
-            case .missing: return "Codex CLI not found. Install it, then run codex login in Terminal."
-            case .chatgpt: return "Codex CLI found, signed in with ChatGPT."
-            case .apiKey: return "Codex is signed in with an API key, not a ChatGPT plan. Run codex login and pick ChatGPT."
-            case .signedOut: return "Codex CLI found but not signed in. Run codex login in Terminal."
-            case .unknown: return "Codex CLI found; could not tell if it is signed in."
+            case .unchecked: return "Codex CLI 확인 중..."
+            case .missing: return "Codex CLI를 찾을 수 없습니다. 설치한 뒤 터미널에서 codex login을 실행하세요."
+            case .chatgpt: return "Codex CLI가 확인되었으며 ChatGPT로 로그인되어 있습니다."
+            case .apiKey: return "Codex가 ChatGPT 플랜이 아닌 API 키로 로그인되어 있습니다. codex login을 실행해 ChatGPT를 선택하세요."
+            case .signedOut: return "Codex CLI를 찾았지만 로그인되어 있지 않습니다. 터미널에서 codex login을 실행하세요."
+            case .unknown: return "Codex CLI를 찾았지만 로그인 상태를 확인할 수 없습니다."
             }
         }
 
